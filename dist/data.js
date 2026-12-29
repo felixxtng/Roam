@@ -1,5 +1,5 @@
 const MEL={name:"Melbourne",region:"Victoria, Australia",lat:-37.8136,lon:144.9631,currency:"AUD",country:"Australia"};
-const MONASH={id:"monash",name:"Monash University · Clayton",lat:-37.9105,lon:145.1362};
+const MONASH={id:"monash",name:"Monash University · Clayton",lat:-37.9105,lon:145.1362,start:"2027-08-09",end:"2027-08-20",cost:0,notes:"Campus accommodation"};
 const CAT={All:"◉",Winter:"❄",Nature:"♧",Wildlife:"♧",Culture:"▤",Food:"♨",Coast:"≈",Adventure:"△",City:"◆",Other:"•"};
 const data=[
 ["buller","Mount Buller","Winter",-37.14623,146.44986,0,"Snow season · alpine village","Snow play, sightseeing and skiing. Snow conditions vary; resort transport, entry, equipment and lifts cost extra.","https://www.mtbuller.com.au/","buller","winter",["car","bus"],"Mount Buller, Victoria"],
@@ -44,4 +44,8 @@ for(const [id,name,cat,lat,lon,price,tag,url] of [
 ["prahran","Prahran Market","Food",-37.8465,144.992,0,"Fresh produce and food stalls","www.prahranmarket.com.au"]
 ])data.push({id,name,cat,lat,lon,price,tag,url:"https://"+url+"/",season:"all",currency:"AUD",modes:["bus","car"],desc:tag+". Check the venue website for your date. Prices are indicative."});
 
-for(const p of data)if(["garden","st-kilda","penguin"].includes(p.photo))p.photo="";
+Object.assign(CAT,{Restaurants:"♨",Bars:"◒",Desserts:"◍",Shops:"◇",Stays:"⌂",Transport:"↗",Essentials:"+",Activities:"△"});
+for(const p of data){
+ if(p.id==="church"){p.lat=-37.91150;p.lon=145.13432}
+ if(p.id==="wholefoods"){p.lat=-37.91176;p.lon=145.13323}
+}

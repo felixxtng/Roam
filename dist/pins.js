@@ -2,7 +2,7 @@
 // A marker's outer element belongs to the map engine. Only its child animates.
 const Pins=(()=>{
  const entries=new Map();
- const icons={Nature:"trees",Winter:"snowflake",Wildlife:"paw-print",Culture:"landmark",Food:"utensils",Coast:"waves",Adventure:"mountain",City:"building-2",Stay:"bed-double"};
+ const icons={Nature:"trees",Winter:"snowflake",Wildlife:"paw-print",Culture:"landmark",Food:"utensils",Restaurants:"utensils","Cafés":"utensils",Bars:"utensils",Desserts:"utensils",Coast:"waves",Adventure:"mountain",City:"building-2",Stay:"bed-double"};
  const shortNames={penguin:"Penguin Parade",lake:"Lake Mountain",steps:"1000 Steps",puffing:"Puffing Billy",ngv:"NGV",garden:"Botanic Gardens",healesville:"Healesville",library:"State Library",market:"Queen Victoria Market"};
  const landmarks=["buller","penguin","road","daylesford","wilsons","lake","federation","puffing","healesville","st-kilda","yarra","brighton","market","museum","garden","ngv","library","steps"];
  let frame=0, watched=null, hovered="",focused="", lastZoom=0;
@@ -115,7 +115,8 @@ const Pins=(()=>{
    let n=0;
    for(const pt of places){
      const {e,x,y}=pt,p=e.p,route=p.kind==="route";
-     const near=taken.find(t=>Math.hypot(t.x-x,t.y-y)<(e.stage==="full"?43:47));
+     const separation=route||z>=18?46:z>=16?85:105;
+     const near=taken.find(t=>Math.hypot(t.x-x,t.y-y)<separation);
      if(near){
        if(route)near.e.peers.push(p);
        dots.push(pt);continue;
@@ -167,7 +168,7 @@ const Pins=(()=>{
    const list=arr.map(p=>{
      const i=landmarks.indexOf(p.id),rank=i<0?20+(Number(String(p.id).replace(/\D/g,"").slice(-3))||0)%60:i;
      return {...p,key:"place-"+p.id,kind:"place",short:shortNames[p.id],saved:isSaved(p.id),rank,
-       level:arr.length<=3?6.2:i<0?7.1+(rank%6)*.35:i<7?6.35+i*.12:7.25+(i-7)*.175, click:()=>showDetail(p.id)};
+       level:p.z?5:arr.length<=3?6.2:i<0?7.1+(rank%6)*.35:i<7?6.35+i*.12:7.25+(i-7)*.175, click:()=>showDetail(p.id)};
    });
    list.push({...state.dest,key:"destination",kind:"city",click:flyDestination});
    for(const s of state.stays){

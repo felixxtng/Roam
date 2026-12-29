@@ -1,4 +1,4 @@
-#board{background:radial-gradient(ellipse at 52% 0,#e2f1e9,#f8faf7 78%);color:#173b33}
+#board{background:#fafaf8;color:#173b33}
 #studio,#tools{max-width:1260px;margin:auto}
 #tools{margin:26px auto}#tools>summary{cursor:pointer}#tools .days,#tools .board-content,#boardMetrics{display:none}
 #studio button{color:inherit;background:white;font-weight:600;border:0;border-radius:28px;padding:12px 17px;cursor:pointer;transition:.2s}
@@ -51,3 +51,82 @@
 #strip article:nth-child(3n+2) div{background-color:#cedee8!important}
 #studio #chips,#studio #pop{z-index:2}
 #studio .edit-item{display:none}
+
+#studio #dial button[data-index]{min-width:50px;font-variant-numeric:tabular-nums}
+#studio #dial .current[data-index]{font-size:34px;line-height:1.1;min-width:72px;padding:14px 12px;border-radius:25px;background:#10574a;box-shadow:none}
+#dial .current small{font-size:13px;letter-spacing:.09em;font-weight:700}
+#spread{background:#fff;padding:0;border:0;box-shadow:0 13px 36px #123d3212}
+#agenda{padding:34px 12px 34px 36px}
+#studio .stay{background:transparent;color:#27594e}
+#studio .emptyDay{background:#ffffff57;border-color:#96bcae}
+#rows details{border-color:#2055421a}
+#atlas{view-transition-name:day-map}
+#atlas:not(.wide){border-radius:0 29px 29px 0;mask-image:linear-gradient(to right,transparent,#000 18%)}
+#atlas:not(.wide) .leaflet-control-attribution{margin-right:22px}
+::view-transition-group(day-map){animation-duration:.38s;animation-timing-function:cubic-bezier(.22,.78,.28,1)}
+#strip{scroll-snap-type:none;scrollbar-width:none}
+#strip::-webkit-scrollbar{display:none}
+@media(max-width:1080px){#dial{gap:2px}}
+@media(max-width:800px){
+ #agenda{padding:20px 18px 10px}
+ #atlas:not(.wide){border-radius:0 0 29px 29px;mask-image:linear-gradient(transparent,#000 23%)}
+ #studio #dial button[data-index]{min-width:clamp(32px,11vw,50px);padding-inline:4px}
+ #studio #dial .current[data-index]{min-width:55px;font-size:29px}
+ #atlas:not(.wide) #chips{top:32px}
+}
+
+#spread{position:relative;background:#eceeea;display:block;min-height:380px}
+#atlas:not(.wide){position:absolute;inset:0;mask-image:none;border-radius:29px}
+#agenda{position:relative;z-index:2;width:44%;min-height:380px;padding:34px;box-sizing:border-box;border-radius:29px;background:rgba(255,255,255,.46);backdrop-filter:blur(17px) saturate(115%);-webkit-backdrop-filter:blur(17px) saturate(115%);border:1px solid #ffffffba;box-shadow:inset 0 1px 2px #ffffffa6,5px 0 24px #142f3912;color:#29443e}
+#rows details{border-color:#183a3226}
+#studio .emptyDay{background:#ffffff30;border-color:#36584b66}
+#spread:has(.wide) #agenda{visibility:hidden}
+@media(max-width:800px){
+ #spread{padding-bottom:205px}
+ #agenda{width:100%;min-height:0;padding:20px}
+ #atlas:not(.wide) #chips{top:auto;bottom:122px}
+}
+#studio #dial button:disabled{opacity:.22;cursor:default} #dial{user-select:none;touch-action:pan-y}
+
+/* Feather only the backdrop, leaving text and controls sharp. */
+#agenda{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate}
+#agenda::before,#agenda::after{content:"";position:absolute;inset:0 -38% 0 0;pointer-events:none;z-index:-1;border-radius:29px 0 0 29px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);mask-image:linear-gradient(90deg,#000 64%,transparent 100%)}
+#agenda::after{background:rgba(252,252,250,.73);backdrop-filter:blur(19px) saturate(.5);-webkit-backdrop-filter:blur(19px) saturate(.5);mask-image:linear-gradient(90deg,#000 48%,rgba(0,0,0,.93) 61%,rgba(0,0,0,.5) 74%,transparent 93%)}
+@media(max-width:800px){
+ #agenda::before,#agenda::after{inset:0 0 -100px;border-radius:29px 29px 0 0;mask-image:linear-gradient(#000 calc(100% - 120px),transparent)}
+ #agenda::after{mask-image:linear-gradient(#000 calc(100% - 135px),transparent calc(100% - 15px))}
+}
+.contextMap{filter:saturate(.35) brightness(1.04)}
+#map.leaflet-container,#geo.leaflet-container{background:#f1f1eb}
+#studio .pinDay{display:grid;place-items:center;width:32px;height:32px;box-shadow:0 2px 6px #17292526,0 0 0 1px #2a433e15;font:700 13px system-ui}
+#studio .pinDay span{font-size:11px;left:34px;top:3px}
+#studio .pinDay:hover{background:#115748;color:white}
+#studio #chips{scrollbar-width:thin;scrollbar-color:#84a69b transparent}
+#studio #chips button{flex-shrink:0}
+#studio #chips button:first-child{position:sticky;left:0;z-index:4}
+#studio #pop{scrollbar-width:thin;scrollbar-color:#91a69b transparent}
+#studio #pop>button{flex-shrink:0;text-align:left;padding:14px 18px;max-width:285px;overflow:hidden;text-overflow:ellipsis}
+#studio #pop small{color:#637971}
+.emptyMap{border-radius:32px;background:white;padding:12px 22px;margin:auto}
+#studio article:not(:has(div)){background:white;padding:14px 43px 14px 14px;align-self:center;border:1px solid #e4e9e5;border-radius:16px}
+#studio article:not(:has(div)) button+button{background:#edf5ef}
+.activity-card.slim .thumb,.modal .thumb:not(:has(img)){display:none}
+.activity-card.slim{min-height:0;padding:13px 10px}
+.activity-card.slim .activity-info{padding-right:32px}
+#categories{scrollbar-width:thin;scrollbar-color:#b2c6be transparent}
+#map .leaflet-control-attribution{margin-right:3px}
+#studio #atlas.wide .leaflet-control-zoom{margin-top:100px}
+#studio #pop .popupDay{max-width:430px}
+#atlas .leaflet-control-attribution{font:10px/16px system-ui}
+#localSearch{box-sizing:border-box;width:100%;padding:10px 14px;border-radius:14px;background:#f6f8f6;border:1px solid #e1e9e3;color:#1a3c34;font:13px system-ui;margin:6px 0}
+#localSearch:focus{outline:2px solid #26775e}
+#map .geo-pin .geo-caption{background:#fffe;color:#1b3933;box-shadow:0 1px 6px #18382c24;border-radius:12px}
+#map .geo-pin[data-stage=dot] .geo-face{background:#286458;box-shadow:0 0 0 4px #fffc}
+#map .geo-pin .geo-face{box-shadow:0 2px 7px #1233,0 0 0 1px #173b3418}
+#map .geo-pin[data-stage=full] .geo-face{transform:scale(.9)}
+#studio #chips,#studio #pop,#categories{scrollbar-width:none}
+#studio #chips::-webkit-scrollbar,#studio #pop::-webkit-scrollbar,#categories::-webkit-scrollbar{display:none}
+#studio #atlas.wide:after{content:attr(data-count) " places";position:absolute;top:85px;left:50%;transform:translateX(-50%);padding:6px 12px;background:#173b33e6;color:white;border-radius:22px;font:600 12px system-ui;pointer-events:none}
+#studio .pinDay span{box-shadow:0 1px 5px #102b2822}
+#studio .pinDay.hot{color:white}
+@media(max-width:650px){#localSearch{padding:7px 10px;margin:2px 0}.discovery{max-height:61%}.discovery-head{padding-bottom:4px}.discovery .season{display:none}}

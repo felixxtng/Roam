@@ -1,19 +1,47 @@
 # Roam
 
-A browser-based travel planner with a day carousel, a map for discovering places, a saved collection and a route preview. Melbourne has a curated catalogue. Other destinations use Open-Meteo geocoding and Wikipedia geosearch.
+Roam is a browser-based travel planner. Explore a map, collect places, organise one day at a time and preview the itinerary. The example trip covers 9–25 August 2027 in Melbourne, with a stay at Monash University in Clayton.
 
 ## Run locally
 
-From the repository root run `python3 -m http.server 8080 --directory dist` and open http://localhost:8080/. No build, account or API key is needed. Deploy the contents of `dist/` to any static host. Map imagery, geocoding and remote discovery require an internet connection.
+From the repository root, start a static server and open [localhost:8080](http://localhost:8080/).
 
-## Plan a day
+```sh
+python3 -m http.server 8080 --directory dist
+```
 
-Swipe the day wheel, scroll over it, use the previous/next controls or press the left/right keys. Drag an idea onto the itinerary or a date, or tap +. Expand the map to add more stops, then return to the selected day. Each day starts at the previous night's mapped stay if available. Trip settings, accommodation, notes and JSON export are available under the trip menu.
+Use a current browser with gzip DecompressionStream support. Serve the contents of `dist/` together, including `mel/`, `vendor/` and `photos/`. No build, account, API key or database is needed. Opening index.html directly from disk prevents the map from fetching its files.
 
-## Data
+## Try the planner
 
-The public example is a sample trip. Personal drafts stay in local storage on the current browser and origin. Transport, prices, coordinates and travel times are estimates. Route lines illustrate the order of stops. Dated listings, recurring markets and venues with rotating programmes are distinguished in the catalogue. Verify operating hours, availability and prices directly with each venue.
+1. **Explore** starts in street view. Zoom in to see venues and amenities. Select Restaurants in central Melbourne and enter “Swanston” to filter visible places by name or recorded address. Other filters include category, season, transport, time, distance and price.
+2. **Save places** with the heart, or add them directly to a day. The planning board has a straight date strip. Swipe, scroll or use the arrows to change days. Drag a suggestion to a date or use the plus button. Expand the day map to explore around the previous night's accommodation.
+3. **Trip preview** shows the order of mapped stops. Edit stays, travel, activities and notes on the board. Export a JSON copy before clearing browser data or changing hosts.
+
+Drafts and selected places stay in local storage for the current browser and site. There is no account sync. Browsing does not create a persistent catalogue of visited places.
+
+## Map coverage and limitations
+
+- Melbourne uses locally served street geometry and place files derived from [Geofabrik's Victoria extract](https://download.geofabrik.de/australia-oceania/australia/victoria.html) dated 28 December 2026. The 110,262 mapped records include amenities and transit stops, 7,036 restaurant and takeaway entries and 3,124 café entries. Some records can describe the same business.
+- Discovery prioritises selected visitor attractions at wider zooms and draws smaller places at street level. Dense areas can take time to load. The map fetches regional files after movement stops. Search depends on the names and addresses recorded in the extract.
+- Global city lookup uses a local GeoNames file. Wider views and areas outside local coverage use online OpenStreetMap tiles. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when hosting. The globe and Victorian satellite overview use bundled imagery. Imagery dates vary.
+- Listings are snapshots. Check venue hours, event dates and prices before visiting. Travel times, costs and locations are estimates. Route lines show stop order and do not provide turn-by-turn directions.
+
+## Refresh Melbourne data
+
+The processed files are included. To regenerate them, download [victoria-latest.osm.pbf](https://download.geofabrik.de/australia-oceania/australia/victoria-latest.osm.pbf) and [cities15000.zip](https://download.geonames.org/export/dump/cities15000.zip) to the repository root. Run the following in a Python virtual environment in a clean working copy.
+
+```sh
+python3 -m pip install osmium==4.4.0 shapely==2.2.0
+cd dist
+mv mel ../mel-backup
+python3 ../scripts/melbourne.py ../victoria-latest.osm.pbf
+python3 ../scripts/compact.py ../cities15000.zip
+python3 ../scripts/verify.py
+```
+
+The verifier checks gzip decoding, place IDs, category counts and cell boundaries. Compare the new manifest with the backup, update the snapshot date and counts here and in the credits, and test the CBD and Clayton before deploying. Keep raw extracts and the backup out of commits.
 
 ## Credits
 
-See dist/credits.html for photography and imagery. Maps use Leaflet, MapLibre GL JS, CARTO, OpenStreetMap and Esri imagery. Icons are from Lucide. See dist/vendor for third-party licenses.
+Melbourne geometry and places © OpenStreetMap contributors, distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). GeoNames city data is adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits](dist/credits.html) for photography, globe and satellite sources, and [vendor](dist/vendor/) for Leaflet and Lucide assets.
