@@ -1,0 +1,53 @@
+#board{background:radial-gradient(ellipse at 52% 0,#e2f1e9,#f8faf7 78%);color:#173b33}
+#studio,#tools{max-width:1260px;margin:auto}
+#tools{margin:26px auto}#tools>summary{cursor:pointer}#tools .days,#tools .board-content,#boardMetrics{display:none}
+#studio button{color:inherit;background:white;font-weight:600;border:0;border-radius:28px;padding:12px 17px;cursor:pointer;transition:.2s}
+#studio button:hover{background:#def3ea}
+#rail,#dial,#chips,#pop,#strip{display:flex;align-items:center}
+#rail{justify-content:space-between;min-height:98px;margin:0 auto 27px;touch-action:pan-y}
+#studio .city{font-size:20px;background:none}
+#dial{gap:clamp(2px,1vw,18px)}
+#studio #dial button{font-size:22px;background:none;padding:13px 10px;min-width:40px}
+#studio small{display:block;font-size:12px;font-weight:500;margin:4px 0}
+#dial small{text-transform:uppercase}
+#studio #dial .current,#studio .primary{background:#10574a;color:white;box-shadow:0 5px 15px #183d3221}
+#spread{display:grid;grid-template-columns:43% 57%;background:white;border-radius:29px;padding:10px;box-shadow:0 10px 34px #173b330c;border:1px solid #dde6df}
+#agenda{padding:24px;touch-action:pan-y;color:#576f68}
+#agenda strong{font:50px Georgia;color:#16352e;letter-spacing:-2px;margin-right:10px}
+#studio .stay{padding-left:0}
+#rows{margin:10px 0 16px;max-height:310px;overflow:auto}
+#studio .emptyDay{width:100%;border:1px dashed #bccfc4;background:#f7faf7;height:170px;border-radius:18px;font-size:17px}
+#rows details{padding:14px;border-top:1px solid #ebefec;cursor:pointer}
+#atlas{position:relative;z-index:1;overflow:hidden;border-radius:21px;min-height:335px}
+#geo{position:absolute;inset:0;z-index:0}
+#atlas.wide{position:fixed;inset:0;border-radius:0;z-index:25}
+#chips,#pop{position:absolute;right:16px;top:16px;gap:7px;max-width:calc(100% - 32px);overflow:auto;scrollbar-width:none;white-space:nowrap;padding:5px}
+.wide #chips,#pop{left:16px}
+#chips button,#pop button,#pop .popupDay{box-shadow:0 2px 7px #1234}
+#pop{bottom:19px;top:auto;display:none}
+.wide #pop{display:flex}
+#studio #pop button{border-radius:15px}
+.popupDay{background:white;border-radius:20px;padding:16px;margin:auto;white-space:normal}
+.popupDay>button:first-child{float:right}
+.pinDay{background:white;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-size:17px;box-shadow:0 2px 9px #1235;animation:rise .45s both}
+.pinDay span{position:absolute;left:31px;top:2px;font:bold 12px/26px system-ui;white-space:nowrap;max-width:142px;text-overflow:ellipsis;overflow:hidden;background:white;color:#184039;border-radius:15px;padding:0 9px;box-shadow:0 2px 7px #1232}
+.hot{background:#155545;color:white}
+@keyframes rise{from{opacity:0;transform:scale(.7)}}
+#shelf{margin-top:24px}
+#shelf>span{float:right;margin:13px;color:#567267;font-size:13px}
+#studio #shelf>button{background:none;font-size:17px}
+#studio #shelf .activeTab{border-bottom:2px solid #145446;border-radius:0}
+#strip{overflow:auto;gap:16px;padding:13px 0;align-items:start;scroll-snap-type:x proximity}
+#strip article{flex:0 0 calc(20% - 13px);position:relative;scroll-snap-align:start}
+#studio article button:first-child{background:none;padding:0;text-align:left;width:100%;cursor:grab}
+#strip article div{height:148px;background:center/cover;border-radius:17px;margin-bottom:10px}
+#studio article button+button{position:absolute;right:9px;top:9px;padding:8px}
+@media(max-width:1030px){#studio .dates{display:none}#strip article{flex-basis:30%}#agenda{padding:12px}}
+@media(max-width:800px){#rail{flex-direction:column;margin-bottom:15px}#dial{gap:0}#studio #dial button{padding:9px 7px;min-width:32px;font-size:18px}#spread{display:flex;flex-direction:column}#atlas{min-height:190px}#studio .emptyDay{height:78px}#agenda strong{font-size:36px}#strip article{flex-basis:46%}#shelf>span{display:none}#strip article div{height:108px}#studio button{padding:11px}#studio #shelf>button{font-size:14px}}
+#atlas:not(.wide) .leaflet-control-zoom{display:none}
+#geo .leaflet-control-zoom{margin-top:88px}
+#studio #strip article div{display:grid;place-items:center;font:36px Georgia;background-color:#d5e8df}
+#strip article:nth-child(3n) div{background-color:#f1e2c9!important}
+#strip article:nth-child(3n+2) div{background-color:#cedee8!important}
+#studio #chips,#studio #pop{z-index:2}
+#studio .edit-item{display:none}
