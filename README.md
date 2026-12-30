@@ -12,6 +12,10 @@ python3 -m http.server 8080 --directory dist
 
 Use a current browser with gzip DecompressionStream support. Serve the contents of `dist/` together, including `mel/`, `vendor/` and `photos/`. No build, account, API key or database is needed. Opening index.html directly from disk prevents the map from fetching its files.
 
+## Editing the site
+
+The checked-in `dist/index.html` is generated. Edit `scripts/index.template.html` and the JavaScript and CSS files in `dist/`, then run `cd dist && python3 ../scripts/bundle.py` before previewing changes. This embeds the map engine, UI, Melbourne overview, CBD and Clayton street data so the first map can render without extra authenticated requests. Other districts load on demand. The script requires only Python's standard library.
+
 ## Try the planner
 
 1. **Explore** starts in street view. Zoom in to see venues and amenities. Select Restaurants in central Melbourne and enter “Swanston” to filter visible places by name or recorded address. Other filters include category, season, transport, time, distance and price.
@@ -23,7 +27,7 @@ Drafts and selected places stay in local storage for the current browser and sit
 ## Map coverage and limitations
 
 - Melbourne uses locally served street geometry and place files derived from [Geofabrik's Victoria extract](https://download.geofabrik.de/australia-oceania/australia/victoria.html) dated 28 December 2026. The 110,262 mapped records include amenities and transit stops, 7,036 restaurant and takeaway entries and 3,124 café entries. Some records can describe the same business.
-- Discovery prioritises selected visitor attractions at wider zooms and draws smaller places at street level. Dense areas can take time to load. The map fetches regional files after movement stops. Search depends on the names and addresses recorded in the extract.
+- Discovery prioritises selected visitor attractions at wider zooms and draws smaller places at street level. Colour-coded filters group food and drink, attractions, events and other venues. Overview and neighbourhood files draw fewer features at wide zooms. Street zoom uses full detail, with smaller cells in dense areas. The two map views share a bounded in-memory cache of geometry. Place requests bypass persistent caching. Search depends on the names and addresses recorded in the extract.
 - Global city lookup uses a local GeoNames file. Wider views and areas outside local coverage use online OpenStreetMap tiles. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when hosting. The globe and Victorian satellite overview use bundled imagery. Imagery dates vary.
 - Listings are snapshots. Check venue hours, event dates and prices before visiting. Travel times, costs and locations are estimates. Route lines show stop order and do not provide turn-by-turn directions.
 
@@ -38,6 +42,8 @@ mv mel ../mel-backup
 python3 ../scripts/melbourne.py ../victoria-latest.osm.pbf
 python3 ../scripts/compact.py ../cities15000.zip
 python3 ../scripts/verify.py
+python3 ../scripts/levels.py
+python3 ../scripts/bundle.py
 ```
 
 The verifier checks gzip decoding, place IDs, category counts and cell boundaries. Compare the new manifest with the backup, update the snapshot date and counts here and in the credits, and test the CBD and Clayton before deploying. Keep raw extracts and the backup out of commits.

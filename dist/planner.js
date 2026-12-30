@@ -36,32 +36,19 @@ renderBoard=function(){
  $("studio").querySelectorAll("[draggable=true]").forEach(x=>x.ondragstart=e=>{e.stopPropagation();e.dataTransfer.setData("text/plain",x.dataset.place||"item:"+(x.dataset.item||x.dataset.dragItem))});
  $("atlas").classList.toggle("wide",wide);
  const chipOffset=wide?$("chips").scrollLeft:0;
- $("chips").innerHTML=wide?btn("‹ Day "+(k+1)+" · "+items.length,"back","primary")+["All",...new Set([...Streets.categoryNames.slice(1),...ideas.map(p=>p.cat)]),"Saved"].map(c=>btn(esc(c),"cat"+esc(c),group===c?"primary":"")).join(""):btn("⤢　Open map","map");
+ $("chips").innerHTML=wide?btn("‹ Day "+(k+1)+" · "+items.length,"back","primary")+["All",...new Set([...Streets.categoryNames.slice(1),...ideas.map(p=>p.cat)]),"Saved"].map(c=>btn(Pins.key(c)+esc(c),"cat"+esc(c),group===c?"primary":"")).join(""):btn("⤢　Open map","map");
  $("chips").scrollLeft=chipOffset;
  if(!mini){
- mini=L.map("geo",{maxZoom:20,minZoom:3,zoomControl:true,scrollWheelZoom:false,dragging:false,attributionControl:true});
+ mini=L.map("geo",{maxZoom:20,minZoom:3,zoomControl:true,scrollWheelZoom:false,dragging:true,attributionControl:true});
  mini.setView([base.lat,base.lon],12);Streets.watch(mini,()=>{if(currentView==="board")pinsDay()});Streets.layer(mini);
  markers=L.layerGroup().addTo(mini);mini.on("click",()=>{if(!wide)expandDay();else{chosen=null;pinsDay()}})
  }
- mini.invalidateSize({animate:false});Streets.refresh(mini);if(!wide){centerGlassMap();mini.dragging.disable();mini.scrollWheelZoom.disable()}else{mini.dragging.enable();mini.scrollWheelZoom.enable()}
+ mini.invalidateSize({animate:false});Streets.refresh(mini);if(!wide){centerGlassMap();mini.dragging.enable();mini.scrollWheelZoom.disable()}else{mini.dragging.enable();mini.scrollWheelZoom.enable()}
  pinsDay()
 };
 function expandDay(p){morphMap(()=>{wide=true;chosen=p;group="All";renderBoard();mini.setView(p?[p.lat,p.lon]:[base.lat,base.lon],p?Math.max(16,mini.getZoom()):base===state.dest?13:16,{animate:false})})}
-function pinGlyph(c){
- const shapes={
- "Cafés":"M3 6h14v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 8h2a3 3 0 0 1 0 6h-2M6 2v1m4-1v1m4-1v1",
- "Restaurants":"M3 3v6q3 4 6 0V3M6 3v18M18 21V3q-6 3-5 11h5",
- "Shops":"M4 10v11h16V10M2 10l3-7h14l3 7Q20 14 17 10Q14 14 12 10Q9 14 7 10Q4 14 2 10M10 21v-6h4v6",
- "Desserts":"M6 11a6 6 0 1 1 12 0M5 11h14l-7 11Z",
- "Bars":"M3 3h18l-9 10ZM12 13v8M7 21h10M7 7h10",
- "Nature":"M12 2L5 12h3l-5 6h18l-5-6h3ZM12 18v4",
- "Essentials":"M12 5v14M5 12h14",
- "Culture":"M2 8l10-6 10 6ZM5 11v7M12 11v7M19 11v7M3 21h18"
- };
- return '<svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="'+(shapes[c]||"M12 22Q-3 6 12 2Q27 6 12 22ZM15 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0")+'"/></svg>'
-}
 function pinsDay(){
- markers.clearLayers();let used=[],z=mini.getZoom(),size=mini.getSize(),places=localPlaces(mini).filter(p=>mini.getBounds().contains([p.lat,p.lon])&&(p.season!=="winter"||season()==="Winter")&&(group==="All"?Streets.placeRank(p)<=z:(group==="Saved"?isSaved(p.id):p.cat===group)));
+ markers.clearLayers();const bounds=mini.getBounds();let used=[],z=mini.getZoom(),size=mini.getSize(),places=localPlaces(mini).filter(p=>bounds.contains([p.lat,p.lon])&&(p.season!=="winter"||season()==="Winter")&&(group==="All"?Streets.placeRank(p)<=z:(group==="Saved"?isSaved(p.id):Pins.matches(p.cat,group))));
  const center=mini.getCenter(),pivot={lat:center.lat,lon:center.lng};
  places.sort((a,b)=>Streets.placeRank(a)-Streets.placeRank(b)||dist(pivot,a)-dist(pivot,b));
  let planned=state.items.filter(i=>i.date===focusDate&&Number.isFinite(i.lat)&&Number.isFinite(i.lon));
@@ -70,17 +57,17 @@ function pinsDay(){
   const t=mini.latLngToContainerPoint([q.lat,q.lon]);
   return t.x>pos.x&&t.x-pos.x<155&&Math.abs(t.y-pos.y)<25
  }
- const pins=Streets.spread(mini,places);
+ const pins=Streets.spread(mini,places).filter(p=>!planned.some(q=>q.placeId===p.id)&&p.id!==chosen?.id);
  const labels=[];
  for(let p of [...(chosen?[chosen]:[]),base,...planned,...pins]){
  let pos=mini.latLngToContainerPoint([p.lat,p.lon]);if(pos.x<0||pos.y<0||pos.x>size.x||pos.y>size.y)continue;
  let main=p===base||p.title||p===chosen;
  if(!main&&z<8)continue;
- const gap=main?35:z>=18?47:76;const crowded=used.some(q=>!q.small&&Math.abs(q.x-pos.x)<gap&&Math.abs(q.y-pos.y)<gap);
+ const gap=main?35:z>=19?48:z>=18?65:80;const crowded=used.some(q=>!q.small&&Math.abs(q.x-pos.x)<gap&&Math.abs(q.y-pos.y)<gap);
  if(labels.some(t=>pos.x>t.x&&pos.x<t.x+185&&Math.abs(t.y-pos.y)<34))continue;
  if(crowded){
    if(!main&&z>=15&&!used.some(q=>Math.abs(q.x-pos.x)<14&&Math.abs(q.y-pos.y)<14)){
-     L.circleMarker([p.lat,p.lon],{radius:5,weight:1.6,color:"white",fillColor:"#246d64",fillOpacity:.92}).addTo(markers).bindTooltip(esc(p.name)).on("click",()=>{chosen=p;pinsDay()});
+     L.circleMarker([p.lat,p.lon],{radius:5,weight:1.6,color:"white",fillColor:Pins.color(p.cat),fillOpacity:.92}).addTo(markers).bindTooltip(esc(p.name)).on("click",()=>{chosen=p;pinsDay()});
      pos.small=true;used.push(pos);
    }
    continue;
@@ -88,10 +75,11 @@ function pinsDay(){
  let label=(main||z>=11)&&pos.x<size.x-152&&!used.some(q=>Math.abs(q.x-pos.x)<162&&Math.abs(q.y-pos.y)<42)&&(main||!pins.some(q=>q!==p&&nearLabel(q,pos)));
  if(label)labels.push(pos);
  used.push(pos);
- let html='<div class="pinDay '+(main?'hot':'')+'">'+(p===base?'⌂':p.title?planned.indexOf(p)+1:pinGlyph(p.cat))+(label?'<span>'+esc(p.name||p.title)+'</span>':'')+'</div>';
- L.marker([p.lat,p.lon],{icon:L.divIcon({className:"anchorDay",html,iconSize:[30,30]}),title:p.name||p.title}).addTo(markers).on("click",()=>{if(p.title)itemModal(focusDate,p.id);else if(p===base)mini.setView([base.lat,base.lon],17);else if(!wide)expandDay(p);else{chosen=p;pinsDay()}})
+ let color=Pins.color(p===base?"Stays":p.cat||getPlace(p.placeId)?.cat);
+ let html='<div style="--tone:'+color+'" class="pinDay '+(main?'hot':'')+'">'+(p===base?pinGlyph('Stays'):p.title?planned.indexOf(p)+1:pinGlyph(p.cat))+(label?'<span>'+esc(p.name||p.title)+'</span>':'')+'</div>';
+ L.marker([p.lat,p.lon],{icon:L.divIcon({className:"anchorDay",html,iconSize:[32,32]}),title:p.name||p.title}).addTo(markers).on("click",()=>{if(p.title)itemModal(focusDate,p.id);else if(!wide)expandDay(p===base?null:p);else if(p===base)mini.setView([base.lat,base.lon],17);else{chosen=p;pinsDay()}})
  }
- const entry=p=>btn(esc(p.name)+"<small>"+esc(p.cat)+" · "+esc(p.z?Math.round(mini.distance(center,[p.lat,p.lon]))+" m":priceLabel(p))+"</small>","see"+esc(p.id));
+ const entry=p=>btn(Pins.key(p.cat)+esc(p.name)+"<small>"+esc(p.cat)+" · "+esc(p.z?Math.round(mini.distance(center,[p.lat,p.lon]))+" m":priceLabel(p))+"</small>","see"+esc(p.id));
  let shown=50;
  $("pop").onscroll=()=>{const tray=$("pop");if(wide&&!chosen&&shown<places.length&&tray.scrollLeft+tray.clientWidth+500>tray.scrollWidth){tray.insertAdjacentHTML("beforeend",places.slice(shown,shown+50).map(entry).join(""));shown+=50}};
  $("pop").innerHTML=!wide?"":chosen?'<div class="popupDay">'+btn("×","dismiss")+'<b>'+esc(chosen.name)+'</b><p>'+esc(chosen.tag)+' · '+esc(priceLabel(chosen))+'</p>'+btn(planned.some(i=>i.placeId===chosen.id)?"Added ✓":"＋ Add to day","put"+esc(chosen.id),"primary")+btn(isSaved(chosen.id)?"♥ Saved":"♡ Save","like"+esc(chosen.id))+btn("Details","detail"+esc(chosen.id))+'</div>':places.slice(0,50).map(entry).join("")||'<div class="emptyMap">Zoom in or move to another area</div>';
@@ -120,7 +108,7 @@ $("studio").onclick=e=>{
  }
  if(a.startsWith("like"))return toggleSave(a.slice(4));
  if(a.startsWith("detail"))return showDetail(a.slice(6));
- if(a.startsWith("put")){let id=a.slice(3);chosen=null;if(!state.items.some(i=>i.date===focusDate&&i.placeId===id))return addPlaceToDay(id,focusDate)}
+ if(a.startsWith("put")){let id=a.slice(3);if(!state.items.some(i=>i.date===focusDate&&i.placeId===id)){addPlaceToDay(id,focusDate);chosen=null;pinsDay()}return}
  if(a==="back")return morphMap(()=>{wide=false;chosen=null;group="All";renderBoard()})
  if(a==="dismiss")chosen=null;
  if(a.startsWith("cat")){group=a.slice(3);chosen=null;if(mini.getZoom()<Streets.minZoom(group))mini.setZoom(Streets.minZoom(group),{animate:false})}
@@ -136,8 +124,9 @@ setView("board");
 
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 function morphMap(change){
- if(!document.startViewTransition||reducedMotion.matches)return change();
- document.startViewTransition(change);
+ // Avoid a full-page snapshot blocking map gestures during expansion.
+ change();
+ if(!reducedMotion.matches)$("geo").animate([{opacity:.8},{opacity:1}],{duration:160});
 }
 (()=>{
  const shelf=$("shelf");
@@ -172,9 +161,9 @@ function centerGlassMap(){
  mini.setView(center,12,{animate:false});
 }
 new ResizeObserver(()=>{
- if(mini&&!wide&&currentView==="board"){
+ if(mini&&currentView==="board"){
    mini.invalidateSize({animate:false});
-   centerGlassMap();
+   if(!wide)centerGlassMap();
  }
 }).observe($("spread"));
 

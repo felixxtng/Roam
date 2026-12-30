@@ -130,3 +130,26 @@
 #studio .pinDay span{box-shadow:0 1px 5px #102b2822}
 #studio .pinDay.hot{color:white}
 @media(max-width:650px){#localSearch{padding:7px 10px;margin:2px 0}.discovery{max-height:61%}.discovery-head{padding-bottom:4px}.discovery .season{display:none}}
+
+/* One palette for discovery, the day map and the numbered trip preview. */
+#map.leaflet-container,#geo.leaflet-container{background:#f2f1ec!important}
+.tone{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tone);margin-right:6px;vertical-align:1px;flex:none}
+:is(.chip.active,#chips .primary) .tone{box-shadow:0 0 0 1.5px #fff}
+.map-legend{border-radius:18px;gap:12px;bottom:29px;max-width:calc(100% - 470px);flex-wrap:wrap;justify-content:center;box-shadow:0 3px 15px #2536331f}
+.map-legend span{white-space:nowrap;font-weight:600}
+#map .geo-pin .geo-face,#studio .pinDay{background:var(--tone);color:white;border:2px solid white}
+#map .geo-pin[data-stage=dot] .geo-face{background:var(--tone);box-shadow:0 0 0 4px #fffd}
+#map .geo-face:before{display:none}
+#map .geo-face svg{width:20px;height:20px;stroke-width:2}
+#map .geo-pin[data-stage=dot] svg{display:none}
+#studio .pinDay.hot,#map .geo-pin:is(.is-current,:focus-visible) .geo-face{box-shadow:0 0 0 2px var(--tone),0 3px 8px #183d3555}
+#studio .pinDay:hover{filter:brightness(.9)}
+#studio #chips button{white-space:nowrap}
+@media(max-width:1050px){.map-legend{max-width:310px;gap:7px 12px}}
+#map .geo-pin[data-stage=hidden]{visibility:hidden}
+#map .geo-pin[data-stage=dot] .geo-caption{visibility:hidden}
+#map .geo-pin[data-stage=dot] .geo-face{transition:none}
+.streetStatus{position:absolute;z-index:780;bottom:64px;left:60%;transform:translateX(-50%);background:#fffffff5;border-radius:18px;color:#23453e;padding:7px 14px;box-shadow:0 2px 12px #17352a24;white-space:nowrap;font:600 12px system-ui}
+#atlas.wide .streetStatus{bottom:112px;left:50%}
+#studio .streetStatus button,.streetStatus button{color:#16654f;border:none;background:none;text-decoration:underline;cursor:pointer;font:inherit;padding:4px}
+@media(max-width:650px){#map .streetStatus{left:50%;top:72px;bottom:auto}}
