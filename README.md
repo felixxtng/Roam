@@ -1,8 +1,53 @@
 # Roam
 
-Roam is a browser-based travel planner. Explore a map, collect places, organise one day at a time and preview the itinerary. The example trip covers 9–25 August 2027 in Melbourne, with a stay at Monash University in Clayton.
+**Turn a map full of saved places into a day that fits.**
 
-**Coverage today** — Search cities worldwide. Detailed street discovery, venue data and the bundled satellite overview focus on Melbourne and Victoria. You can add custom stops and stays elsewhere.
+![Roam planning board showing a morning at Monash University, three numbered stops and the return to campus](docs/roam-planner.webp)
+
+[Try the demo](#a-60-second-demo) · [Run locally](#run-locally) · [How it works](#how-it-works) · [Data and coverage](#map-coverage-and-limitations)
+
+You’ve saved a café, found a theatre and spotted an exhibition near campus. Can you visit all three and get back by lunch?
+
+Roam is a browser-based travel planner that lets you answer that question while you're still exploring. Save ideas without picking dates. When you're ready, drag them into a day and watch the map and schedule change together.
+
+## Why Roam?
+
+| The planning headache | What you can do in Roam |
+| --- | --- |
+| “My ideas are scattered across tabs and screenshots.” | Collect places in one drawer. Give them a date later. |
+| “I know where I'm staying, but what’s nearby?” | Explore around your accommodation and filter by distance, travel time, transport or price. |
+| “The itinerary looks fine until I count the travel.” | See estimated travel between stops, then drag a stop to try another order. |
+| “I’m planning a two-week trip and can’t see today clearly.” | Swipe to one day. Expand only the stop you want to edit. |
+| “What if I change my mind?” | Try another sequence, play it on the map and undo the change. |
+
+**The map doubles as a working itinerary.** Reorder a stop in Preview and the change carries back to Plan. Give yourself an extra half hour at lunch and the later flexible stops shift with it. A fixed booking stays put, with a warning if the new schedule runs late.
+
+## A 60-second demo
+
+[Launch Roam locally](#run-locally) and use the example Melbourne trip, **9–25 August 2027**, with a stay at Monash University in Clayton from 9 to 20 August.
+
+1. **Find a place.** On Day 1, open the map near campus. Zoom in and select a café. Add it to the day, then pick a second stop.
+2. **Test an idea.** Return to Plan. Expand the first stop and increase its duration by 30 minutes. Check the new arrival time at the next stop.
+3. **Try the reverse.** Open Preview and drag the second stop above the first. Compare the route and return time, then press **Play day**.
+4. **Keep the better plan.** Use **Undo** to restore the original order or keep your change. Swipe to Day 2 when you're ready.
+
+## What works today
+
+Detailed street discovery and the venue catalogue focus on Melbourne. The bundled satellite overview covers Victoria. You can search cities worldwide and add custom stops and stays elsewhere.
+
+## Plan a day
+
+1. **Set your trip.** Open the destination pill to change cities, travel dates or the starting point. Accommodation is optional. Use the trip settings below the board to manage stays, notes and exports.
+2. **Explore.** Expand the search bar to browse nearby places as a list or gallery. Hover over a marker for a quick look or select it for details. Open Filters for categories, transport, distance and price. More options includes travel time and budgets. Try searching for Swanston in central Melbourne at street zoom.
+3. **Collect ideas.** Save with the heart, drag from Saved onto a day, or add directly from a place panel. The looping For you strip uses photographed suggestions. Places without pictures remain available in discovery.
+4. **Plan.** Swipe or scroll the date strip. Expand a numbered stop to edit its time, duration, address, travel mode and notes. Drag the dotted handles or focus one and use the up and down arrows. Moving stops recalculates estimated travel and unpinned times. Explicit start times stay fixed and conflicts are flagged.
+5. **Preview.** Play one day at a time. The route uses the previous night's stay and that evening's accommodation when available. Under Departure & destination, choose a different finish such as the last activity or Melbourne Airport. Reordering in Preview also updates Plan.
+
+### Your data
+
+Drafts and saved places live in local storage for this browser and site. Undo and redo cover up to 50 recent changes in the current session. Export JSON before clearing browser data or switching hosts. There is no account sync or built-in JSON restore. Browsing does not create a persistent catalogue of visited places.
+
+## Build and development
 
 ## Run locally
 
@@ -18,17 +63,9 @@ Use a current browser with gzip DecompressionStream support. Serve the contents 
 
 The checked-in `dist/index.html` is generated. Edit `scripts/index.template.html` and the JavaScript and CSS files in `dist/`, then run `cd dist && python3 ../scripts/bundle.py` before previewing changes. This embeds the map engine, UI, Melbourne overview, CBD and Clayton street data so the first map can render without extra authenticated requests. Other districts load on demand. The script requires only Python's standard library.
 
-## Plan a day
+## How it works
 
-1. **Set your trip.** Open the destination pill to change cities, travel dates or the starting point. Accommodation is optional. Use the trip settings below the board to manage stays, notes and exports.
-2. **Explore.** Expand the search bar to browse nearby places as a list or gallery. Hover over a marker for a quick look or select it for details. Open Filters for categories, transport, distance and price. More options includes travel time and budgets. Try searching for Swanston in central Melbourne at street zoom.
-3. **Collect ideas.** Save with the heart, drag from Saved onto a day, or add directly from a place panel. The looping For you strip uses photographed suggestions. Places without pictures remain available in discovery.
-4. **Plan.** Swipe or scroll the date strip. Expand a numbered stop to edit its time, duration, address, travel mode and notes. Drag the dotted handles or focus one and use the up and down arrows. Moving stops recalculates estimated travel and unpinned times. Explicit start times stay fixed and conflicts are flagged.
-5. **Preview.** Play one day at a time. The route uses the previous night's stay and that evening's accommodation when available. Under Departure & destination, choose a different finish such as the last activity or Melbourne Airport. Reordering in Preview also updates Plan.
-
-### Your data
-
-Drafts and saved places live in local storage for this browser and site. Undo and redo cover up to 50 recent changes in the current session. Export JSON before clearing browser data or switching hosts. There is no account sync or built-in JSON restore. Browsing does not create a persistent catalogue of visited places.
+Roam uses plain JavaScript, HTML and CSS with Leaflet for interactive maps. Python prepares the map files ahead of time. The browser loads the local overview first, requests finer street data as you zoom and keeps your itinerary on your device.
 
 ### Source guide
 
