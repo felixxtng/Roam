@@ -34,7 +34,6 @@ const Pins=(()=>{
  const color=cat=>groups.find(([name,,items])=>cat===name||items.includes(cat))?.[1]||"#405770";
  const matches=(cat,filter)=>cat===filter||(["F&B","Attractions","Events"].includes(filter)&&groups.find(([name])=>name===filter)[2].includes(cat));
  const key=cat=>cat==="All"||cat==="Saved"?"":'<i aria-hidden="true" class="tone" style="--tone:'+color(cat)+'"></i>';
- document.querySelector(".map-legend").innerHTML=groups.map(([name])=>'<span>'+key(name)+name.replace("&","&amp;")+'</span>').join("");
  const shortNames={penguin:"Penguin Parade",lake:"Lake Mountain",steps:"1000 Steps",puffing:"Puffing Billy",ngv:"NGV",garden:"Botanic Gardens",healesville:"Healesville",library:"State Library",market:"Queen Victoria Market"};
  const landmarks=["buller","penguin","road","daylesford","wilsons","lake","federation","puffing","healesville","st-kilda","yarra","brighton","market","museum","garden","ngv","library","steps"];
  let frame=0, watched=null, hovered="",focused="", lastZoom=0;
@@ -121,7 +120,7 @@ const Pins=(()=>{
      else if(e.glyph!==category||!face.firstChild)face.innerHTML=pinGlyph(category);
      e.glyph=category;
      face.classList.toggle("numbered",!!p.number);
-     button.title=p.name;button.setAttribute("aria-label",p.name);
+     button.removeAttribute("title");button.setAttribute("aria-label",p.name);
    }
    for(const [key,e] of entries)if(!keep.has(key)){e.m.remove();entries.delete(key)}
    schedule();
@@ -149,7 +148,7 @@ const Pins=(()=>{
      const p=e.p;
      e.peers=[];
      const priority=p.kind==="route"?(focused===p.key?-1000:p.order):p.kind==="city"?-900:p.home?-800:p.id===hovered?-700:p.id===selectedId?-600:p.saved?-500:p.rank;
-     const level=p.kind==="route"?0:p.kind==="city"?3.7:p.home?5.6:p.saved||p.id===hovered||p.id===selectedId?5.9:p.level;
+     const level=p.kind==="place"&&z<13?0:p.kind==="route"?0:p.kind==="city"?3.7:p.home?5.6:p.saved||p.id===hovered||p.id===selectedId?5.9:p.level;
      if(z<level||(p.kind==="city"&&z>=6.8)){
        stage(e,"hidden");continue;
      }
@@ -162,7 +161,7 @@ const Pins=(()=>{
    let n=0;
    for(const pt of places){
      const {e,x,y}=pt,p=e.p,route=p.kind==="route";
-     const separation=route?46:z>=19?56:z>=18?73:z>=16?94:105;
+     const separation=route?39:z<13?32:z>=19?56:z>=18?73:z>=16?94:105;
      const near=taken.find(t=>Math.hypot(t.x-x,t.y-y)<separation);
      if(near){
        if(route)near.e.peers.push(p);
@@ -184,7 +183,7 @@ const Pins=(()=>{
    // Measure label text separately so it can never move the geographic anchor.
    const occupied=[...taken,...small].map(({x,y,e})=>{let r=e.stage==="full"?21:6;return [x-r,y-r,x+r,y+r]});
    const rect=$("map").getBoundingClientRect();
-   for(const node of document.querySelectorAll(".map-top,.map-right,.map-legend,.discovery,.preview-panel,.reopen")){
+   for(const node of document.querySelectorAll(".map-top,.map-right,.topbar nav,.topright,#tripChip,.discovery,.preview-panel,.reopen")){
      if(node.hidden)continue;
      let r=node.getBoundingClientRect();
      if(r.width>0)occupied.push([r.left-rect.left-4,r.top-rect.top-4,r.right-rect.left+4,r.bottom-rect.top+4]);
@@ -194,7 +193,7 @@ const Pins=(()=>{
      const count=e.peers.length;
      const extra=count?"+"+count:"";if(b.dataset.extra!==extra)b.dataset.extra=extra;
      let title=count?p.name+" and "+count+" more stops":p.name;
-     if(b.title!==title){b.setAttribute("aria-label",title);b.title=title;}
+     if(b.getAttribute("aria-label")!==title)b.setAttribute("aria-label",title);
      let side="";
      const labelAt=p.kind==="city"?0:p.home?7.5:p.kind==="route"?6:p.rank<6?7.45:p.rank<12?9.1:11;
      if(z>=labelAt||p.id===hovered||p.key===focused){
@@ -215,7 +214,7 @@ const Pins=(()=>{
    const list=arr.map(p=>{
      const i=landmarks.indexOf(p.id),rank=i<0?20+(Number(String(p.id).replace(/\D/g,"").slice(-3))||0)%60:i;
      return {...p,key:"place-"+p.id,kind:"place",short:shortNames[p.id],saved:isSaved(p.id),rank,
-       level:p.z?5:arr.length<=3?6.2:i<0?7.1+(rank%6)*.35:i<7?6.35+i*.12:7.25+(i-7)*.175, click:()=>showDetail(p.id)};
+       level:leaf.getZoom()<13?0:p.z?5:arr.length<=3?6.2:i<0?7.1+(rank%6)*.35:i<7?6.35+i*.12:7.25+(i-7)*.175, click:()=>showDetail(p.id)};
    });
    list.push({...state.dest,key:"destination",kind:"city",click:flyDestination});
    for(const s of state.stays){
@@ -230,11 +229,11 @@ const Pins=(()=>{
  }
  function preview(points){
    focused="";
-   sync(points.map((p,i)=>({...p,key:"stop-"+i,order:i+1,name:p.title,kind:"route",cat:p.cat||getPlace(p.placeId)?.cat,home:p.type==="stay",number:p.type==="stay"?"":String(i+1),short:p.title.split(" · ")[0],click:()=>focusPoint(p)})));
+   sync(points.map((p,i)=>({...p,key:"stop-"+i,order:i+1,name:p.title,kind:"route",cat:p.cat||getPlace(p.placeId)?.cat,home:p.type==="stay",number:p.type==="stay"?"":String(p.num||i+1),short:p.title.split(" · ")[0],click:()=>focusPoint(p)})));
  }
  function select(p){
    if(!p){focused="";schedule();return}
-   const e=[...entries.values()].find(({p:a})=>a.kind==="route"&&a.name===p.title&&a.date===p.date&&a.lon===p.lon&&a.lat===p.lat);
+   const e=[...entries.values()].find(({p:a})=>a.kind==="route"&&a.role===p.role&&a.name===p.title&&a.date===p.date&&a.lon===p.lon&&a.lat===p.lat);
    focused=e?.p.key||"";schedule();
  }
  return {explore,preview,schedule,select,color,key,matches};

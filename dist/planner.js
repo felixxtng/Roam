@@ -1,3 +1,4 @@
+function grip(id){return '<button type="button" class="grip" aria-label="Reorder stop" title="Drag or use ↑ ↓" data-grip="'+esc(id)+'"><svg viewBox="0 0 16 24" width="16" height="24" fill="currentColor">'+[5,12,19].map(y=>'<circle cx="5" cy="'+y+'" r="1.6"/><circle cx="11" cy="'+y+'" r="1.6"/>').join("")+'</svg></button>'}
 const oldBoard=renderBoard;
 let focusDate,wide=false,group="All",mini,markers,base,ideas,chosen,savedOnly=false;
 const board=$("board");
@@ -6,6 +7,50 @@ board.innerHTML='<section id="studio"></section><details id="tools"><summary>Tri
 $("morePlaces").onclick=()=>setView("explore");$("previewTrip").onclick=()=>setView("preview");$("editTrip").onclick=tripSettings;$("addStay").onclick=()=>stayModal();$("customPlace").onclick=customModal;$("addDayItem").onclick=()=>itemModal(focusDate);$("exportTrip").onclick=exportPlan;$("tripNotes").oninput=()=>{state.notes=$("tripNotes").value;save()};
 $("studio").innerHTML='<div id="rail"></div><section id="spread"><div id="agenda"></div><div id="atlas"><div id="geo"></div><div id="chips"></div><div id="pop"></div></div></section><div id="shelf"></div>';
 const btn=(s,action,cl="")=>'<button class="'+cl+'" data-act="'+action+'">'+s+'</button>';
+let detailed=true,openDay;
+const openVisits=new Set();
+$("agenda").addEventListener("toggle",e=>{
+ const el=e.target;
+ if(!el.isConnected||!el.matches(".visit,.dayOptions"))return;
+ const id=el.dataset.stop||"options";
+ if(el.open)openVisits.add(id);else openVisits.delete(id);
+},true);
+function dayEditor(){
+ const rows=dayPlan(),d=focusDate;
+ const opts=[["","Tonight’s stay"],["last","Last activity"],...(isMel()?[["airport","Melbourne Airport"]]:[]),...state.stays.map(s=>[s.id,s.name])];
+ const settings='<div class="pair"><label>Depart<input type="time" data-setting="depart" value="'+(state.depart?.[d]||"09:00")+'"></label><label>Finish at<select data-setting="finish">'+opts.map(([v,n])=>'<option value="'+esc(v)+'" '+((state.finish?.[d]||"")===v?'selected':'')+'>'+esc(n)+'</option>').join("")+'</select></label></div>';
+ const wrapper=$("rows");
+ const summary=p=>'<span class="stopBadge">'+(p.role||p.num)+'</span><span class="stopName">'+esc(p.title)+(p.travel?'<small class="legTime">'+esc(timeText(p.travel))+" · "+esc(modeName[p.mode])+"</small>":"")+'</span><time>'+p.when+(p.clash?' ⚠':'')+'</time>';
+ wrapper.innerHTML=(rows.some(p=>p.role==="Start")?"":btn("＋ Stay","stay","addStay"))+rows.map(p=>p.role?(p.role==="Start"?btn(summary(p),"stay","stopLine edge"):'<div class="stopLine edge">'+summary(p)+'</div>'):
+ '<div class="stepShell" data-order="'+esc(p.id)+'">'+grip(p.id)+'<details class="visit" data-stop="'+esc(p.id)+'" '+(openVisits.has(p.id)?'open':'')+'><summary class="stopLine">'+summary(p)+'</summary><div class="visitForm">'+btn("Edit","edit"+p.id)+'<small>'+esc(p.leg||"Travel time unset")+(p.clash?' · Timing conflict':'')+'</small>'+
+ '<label>Address<input data-field="address" placeholder="Add street address" value="'+esc(p.address||"")+'"></label>'+
+ '<div class="pair"><label>Start<input data-field="time" type="time" value="'+esc(p.time||"")+'"></label><label>Stay (min)<input type="number" min="0" data-field="duration" value="'+p.duration+'"></label></div>'+
+ '<div class="pair"><label>Travel by<select data-field="transport">'+Object.keys(modeName).filter(k=>k!=="any").map(k=>'<option value="'+k+'" '+(p.mode===k?'selected':'')+'>'+modeName[k]+'</option>').join("")+'</select></label><label>Travel (min)<input type="number" min="0" data-field="travelTime" value="'+p.travel+'"></label></div>'+
+ '<label>Notes<textarea data-field="notes" rows="2" placeholder="Bookings, reminders…">'+esc(p.notes)+'</textarea></label></div></details></div>').join("")+
+ (rows.some(p=>p.num)?"":btn("Explore nearby","map","dropStart"))+
+ '<details class="dayOptions" '+(openVisits.has("options")?"open":"")+'><summary>Departure &amp; destination</summary>'+settings+'</details>'+
+ state.items.filter(p=>p.date===d&&p.type==="note").map(p=>btn(esc(p.title),"edit"+p.id)).join("");
+}
+$("agenda").addEventListener("change",e=>{
+ const t=e.target,{field,setting}=t.dataset;
+ if(setting)(state[setting]??={})[focusDate]=t.value;
+ else if(field){
+  const item=state.items.find(i=>i.id===t.closest("[data-stop]").dataset.stop);
+  item[field]=t.type==="number"?Math.max(0,Math.round(+t.value)):t.value;
+  if(field==="transport")item.manualTravel=false;
+  if(field==="travelTime")item.manualTravel=t.value!=="";
+ }else return;
+ save();
+ if(field==="notes"||field==="address")return;
+
+ requestAnimationFrame(()=>{
+  if(!detailed||currentView!=="board")return;
+  const active=document.activeElement,field=active.dataset.field,id=active.closest("[data-stop]")?.dataset.stop;
+  dayEditor();pinsDay();
+  if(id&&field)$("rows").querySelector('[data-stop="'+CSS.escape(id)+'"] [data-field="'+field+'"]')?.focus({preventScroll:true})
+ })
+});
+
 function turn(n){let ds=days();const next=ds[ds.indexOf(focusDate)+n];if(!next||next===focusDate)return;focusDate=next;chosen=null;renderBoard()}
 function drop(el,date){
  el.ondragover=e=>{e.preventDefault();el.style.outline="2px dashed #47a988"};
@@ -18,25 +63,53 @@ renderBoard=function(){
  selectedDay=focusDate;let k=ds.indexOf(focusDate),d=focusDate,night=ds[k-1]||d;
  let stay=state.stays.find(s=>s.start<=night&&s.end>night)||state.stays.find(s=>s.start<=d&&s.end>d);
  base=stay&&Number.isFinite(stay.lat)&&Number.isFinite(stay.lon)?stay:state.dest;
- let items=state.items.filter(i=>i.date===d).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+ let items=state.items.filter(i=>i.date===d);
  let count=Math.min(innerWidth<860?5:9,ds.length), first=Math.max(0,Math.min(k-Math.floor(count/2),ds.length-count));
  $("rail").innerHTML=btn(esc(state.dest.name)+" ⌄","city","city")+'<div id="dial">'+btn("‹","prev")+Array.from({length:count},(_,j)=>{
- let i=first+j,n=i-k,t=getDate(ds[i]);return '<button data-index="'+i+'" style="opacity:'+(Math.max(.68,1-Math.abs(n)*.08))+'" class="'+(!n?'current':'')+'"><small>'+t.toLocaleDateString("en",{weekday:"short"})+'</small>'+t.getDate()+(state.items.some(a=>a.date===ds[i])?'·':'')+'</button>'}).join("")+btn("›","next")+'</div>'+btn(fmt(state.start)+" – "+fmt(state.end),"dates","dates");
+ let i=first+j,n=i-k,t=getDate(ds[i]);return '<button data-index="'+i+'" style="opacity:'+(Math.max(.68,1-Math.abs(n)*.08))+'" class="'+(!n?'current':'')+'"><small>'+t.toLocaleDateString("en",{weekday:"short"})+'</small>'+t.getDate()+(state.items.some(a=>a.date===ds[i])?'<i class="hasStops"></i>':'')+'</button>'}).join("")+btn("›","next")+'</div>'+btn(fmt(state.start)+" – "+fmt(state.end),"dates","dates");
  const prev=$("dial").firstElementChild,next=$("dial").lastElementChild;
  prev.disabled=k===0;next.disabled=k===ds.length-1;
  prev.setAttribute("aria-label","Previous day");next.setAttribute("aria-label","Next day");
  $("rail").querySelectorAll("[data-index]").forEach(x=>drop(x,ds[x.dataset.index]));
- $("agenda").innerHTML='<div><strong>Day '+(k+1)+'</strong> '+longDate(d)+'</div>'+btn("⌂  "+esc(stay?.name||"Add a stay")+" ⌄","stay","stay")+'<div id="rows">'+(items.map((i,j)=>'<details draggable="true" data-item="'+i.id+'"><summary>'+ (i.time||String(j+1).padStart(2,"0"))+'　'+esc(i.title)+'</summary>'+renderItem(i)+btn("Edit or move","edit"+i.id)+'</details>').join("")||btn("◎　Explore nearby<br><small>or drop a place here</small>","map","emptyDay"))+'</div>'+btn("＋ Add activity","add","primary")+btn("＋ Note","note");
- $("agenda").querySelector('[data-act=stay]').onclick=()=>stayModal(stay?.id);
+ $("agenda").innerHTML='<div><strong>Day '+(k+1)+'</strong> '+longDate(d)+'</div>'+btn("⌂  "+esc(stay?.name||"Add a stay")+" ⌄","stay","stay")+'<div id="rows">'+(items.map((i,j)=>'<details draggable="true" data-item="'+i.id+'"><summary>'+ (i.time||String(j+1).padStart(2,"0"))+'　'+esc(i.title)+'</summary>'+renderItem(i)+btn("Edit or move","edit"+i.id)+'</details>').join("")||btn("◎　Explore nearby<br><small>or drop a place here</small>","map","emptyDay"))+'</div>'+'<div class="dayActions">'+btn("＋ Activity","add","primary")+(detailed?btn("＋ Note","note")+btn("Preview ↗","watch"):btn("View day","view"))+'</div>';
+ $("spread").classList.toggle("detailed",detailed);
+ if(openDay!==d||!detailed){openVisits.clear();openDay=d}
+ if(detailed){
+   $("agenda").firstElementChild.insertAdjacentHTML("afterbegin",btn("Compact","view","foldDay"));
+   dayEditor();
+ }
+
  drop($("agenda"),d);
+ if($("agenda").dataset.day!==d){
+   const dir=$("agenda").dataset.day>d?-1:1;
+   if($("agenda").dataset.day&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
+     $("agenda").animate([{opacity:.4,transform:"translateX("+dir*13+"px)"},{opacity:1,transform:"none"}],{duration:240});
+   $("agenda").dataset.day=d
+ }
  ideas=allPlaces().filter(p=>p.season!=="winter"||season()==="Winter").sort((a,b)=>dist(base,a)-dist(base,b));
  let list=(savedOnly?state.saved:ideas).filter(p=>!items.some(i=>i.placeId===p.id));
- if(!savedOnly)list.sort((a,b)=>Number(!!b.photo)-Number(!!a.photo)||Streets.placeRank(a)-Streets.placeRank(b))
- $("shelf").innerHTML=btn("For you","ideas",savedOnly?"":"activeTab")+btn("Saved · "+state.saved.length,"saved",savedOnly?"activeTab":"")+'<span>Drag onto a day or tap ＋ </span>'+btn("‹","left")+btn("›","right")+'<div id="strip">'+(list.map(p=>'<article draggable="true" data-place="'+esc(p.id)+'">'+btn((data.find(a=>a.id===p.id)?.photo?'<div style="background-image:url(photos/'+data.find(a=>a.id===p.id).photo+'.jpg)"></div>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.cat)+' · '+esc(priceLabel(p))+'</small>',"see"+esc(p.id))+btn("＋","put"+esc(p.id))+'</article>').join("")||btn("Explore places","map"))+'</div>';
+ if(!savedOnly)list=list.filter(p=>data.some(a=>a.id===p.id&&a.photo));
+ if(!savedOnly)list.sort((a,b)=>Streets.placeRank(a)-Streets.placeRank(b))
+ $("shelf").innerHTML=btn("For you","ideas",savedOnly?"":"activeTab")+btn("Saved · "+state.saved.length,"saved",savedOnly?"activeTab":"")+'<span>Drag to a day </span>'+btn("‹","left")+btn("›","right")+'<div id="strip">'+(list.map(p=>'<article data-place="'+esc(p.id)+'">'+btn((data.find(a=>a.id===p.id)?.photo?'<div style="background-image:url(photos/'+data.find(a=>a.id===p.id).photo+'.jpg)"></div>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.cat)+' · '+esc(priceLabel(p))+'</small>',"see"+esc(p.id))+btn("＋","put"+esc(p.id))+'</article>').join("")||btn("Explore places","map"))+'</div>';
+ if(!savedOnly&&list.length){
+   const strip=$("strip"),cards=strip.innerHTML;
+   const repeats=Math.ceil(7/list.length);
+   strip.innerHTML=cards.repeat(repeats*3);
+   const step=list.length*repeats;
+   function loop(){
+     const width=strip.children[step].offsetLeft-strip.firstElementChild.offsetLeft;
+     if(!width)return;
+     if(strip.scrollLeft<width*.5)strip.scrollLeft+=width;
+     else if(strip.scrollLeft>width*1.5)strip.scrollLeft-=width
+   }
+   loop();strip.onscroll=loop;
+   strip.onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();strip.scrollLeft+=e.deltaY}}
+ }
  $("studio").querySelectorAll("[draggable=true]").forEach(x=>x.ondragstart=e=>{e.stopPropagation();e.dataTransfer.setData("text/plain",x.dataset.place||"item:"+(x.dataset.item||x.dataset.dragItem))});
  $("atlas").classList.toggle("wide",wide);
  const chipOffset=wide?$("chips").scrollLeft:0;
- $("chips").innerHTML=wide?btn("‹ Day "+(k+1)+" · "+items.length,"back","primary")+["All",...new Set([...Streets.categoryNames.slice(1),...ideas.map(p=>p.cat)]),"Saved"].map(c=>btn(Pins.key(c)+esc(c),"cat"+esc(c),group===c?"primary":"")).join(""):btn("⤢　Open map","map");
+ if(!wide)$("chips").classList.remove("showCats");
+ $("chips").innerHTML=wide?btn("‹ Day "+(k+1)+" · "+items.length,"back","primary")+btn((group==="All"?"Filters":esc(group))+" ⌄","moreCats")+["All",...new Set([...Streets.categoryNames.slice(1),...ideas.map(p=>p.cat)]),"Saved"].map(c=>btn(Pins.key(c)+esc(c),"cat"+esc(c),group===c?"primary":"")).join(""):btn("⤢　Open map","map");
  $("chips").scrollLeft=chipOffset;
  if(!mini){
  mini=L.map("geo",{maxZoom:20,minZoom:3,zoomControl:true,scrollWheelZoom:false,dragging:true,attributionControl:true});
@@ -48,11 +121,11 @@ renderBoard=function(){
 };
 function expandDay(p){morphMap(()=>{wide=true;chosen=p;group="All";renderBoard();mini.setView(p?[p.lat,p.lon]:[base.lat,base.lon],p?Math.max(16,mini.getZoom()):base===state.dest?13:16,{animate:false})})}
 function pinsDay(){
- markers.clearLayers();const bounds=mini.getBounds();let used=[],z=mini.getZoom(),size=mini.getSize(),places=localPlaces(mini).filter(p=>bounds.contains([p.lat,p.lon])&&(p.season!=="winter"||season()==="Winter")&&(group==="All"?Streets.placeRank(p)<=z:(group==="Saved"?isSaved(p.id):Pins.matches(p.cat,group))));
+ markers.clearLayers();const bounds=mini.getBounds();let used=[],z=mini.getZoom(),size=mini.getSize(),places=localPlaces(mini).filter(p=>bounds.contains([p.lat,p.lon])&&(p.season!=="winter"||season()==="Winter")&&(group==="All"?z<13||p.regional||Streets.placeRank(p)<=z:(group==="Saved"?isSaved(p.id):Pins.matches(p.cat,group))));
  const center=mini.getCenter(),pivot={lat:center.lat,lon:center.lng};
  places.sort((a,b)=>Streets.placeRank(a)-Streets.placeRank(b)||dist(pivot,a)-dist(pivot,b));
- let planned=state.items.filter(i=>i.date===focusDate&&Number.isFinite(i.lat)&&Number.isFinite(i.lon));
- let route=[base,...planned].map(p=>[p.lat,p.lon]);if(route.length>1)L.polyline(route,{color:"#156657",dashArray:"5 8",weight:3}).addTo(markers);
+ let planned=dayPlan().filter(i=>(i.num||i.role==="End"&&i.id!==base.id)&&mapped(i));
+ let route=routePoints().map(p=>[p.lat,p.lon]);if(route.length>1)L.polyline(route,{color:"#156657",dashArray:"5 8",weight:3}).addTo(markers);
  function nearLabel(q,pos){
   const t=mini.latLngToContainerPoint([q.lat,q.lon]);
   return t.x>pos.x&&t.x-pos.x<155&&Math.abs(t.y-pos.y)<25
@@ -62,10 +135,10 @@ function pinsDay(){
  for(let p of [...(chosen?[chosen]:[]),base,...planned,...pins]){
  let pos=mini.latLngToContainerPoint([p.lat,p.lon]);if(pos.x<0||pos.y<0||pos.x>size.x||pos.y>size.y)continue;
  let main=p===base||p.title||p===chosen;
- if(!main&&z<8)continue;
- const gap=main?35:z>=19?48:z>=18?65:80;const crowded=used.some(q=>!q.small&&Math.abs(q.x-pos.x)<gap&&Math.abs(q.y-pos.y)<gap);
- if(labels.some(t=>pos.x>t.x&&pos.x<t.x+185&&Math.abs(t.y-pos.y)<34))continue;
- if(crowded){
+
+ const gap=main?35:z<13?32:z>=19?48:z>=18?65:80;const crowded=used.some(q=>!q.small&&Math.abs(q.x-pos.x)<gap&&Math.abs(q.y-pos.y)<gap);
+ if(!main&&labels.some(t=>pos.x>t.x&&pos.x<t.x+185&&Math.abs(t.y-pos.y)<34))continue;
+ if(crowded&&!main){
    if(!main&&z>=15&&!used.some(q=>Math.abs(q.x-pos.x)<14&&Math.abs(q.y-pos.y)<14)){
      L.circleMarker([p.lat,p.lon],{radius:5,weight:1.6,color:"white",fillColor:Pins.color(p.cat),fillOpacity:.92}).addTo(markers).bindTooltip(esc(p.name)).on("click",()=>{chosen=p;pinsDay()});
      pos.small=true;used.push(pos);
@@ -76,8 +149,8 @@ function pinsDay(){
  if(label)labels.push(pos);
  used.push(pos);
  let color=Pins.color(p===base?"Stays":p.cat||getPlace(p.placeId)?.cat);
- let html='<div style="--tone:'+color+'" class="pinDay '+(main?'hot':'')+'">'+(p===base?pinGlyph('Stays'):p.title?planned.indexOf(p)+1:pinGlyph(p.cat))+(label?'<span>'+esc(p.name||p.title)+'</span>':'')+'</div>';
- L.marker([p.lat,p.lon],{icon:L.divIcon({className:"anchorDay",html,iconSize:[32,32]}),title:p.name||p.title}).addTo(markers).on("click",()=>{if(p.title)itemModal(focusDate,p.id);else if(!wide)expandDay(p===base?null:p);else if(p===base)mini.setView([base.lat,base.lon],17);else{chosen=p;pinsDay()}})
+ let html='<div style="--tone:'+color+'" class="pinDay '+(main?'hot':'')+'">'+(p===base?pinGlyph('Stays'):p.title?(p.num||pinGlyph(p.airport?"Transport":"Stays")):pinGlyph(p.cat))+(label?'<span>'+esc(p.name||p.title)+'</span>':'')+'</div>';
+ const pin=L.marker([p.lat,p.lon],{zIndexOffset:p.num?900:p===base?500:0,icon:L.divIcon({className:"anchorDay",html,iconSize:[32,32]}),title:p.title||""}).addTo(markers).on("click",()=>{if(p.role){if(p.id)stayModal(p.id);return;}if(p.title)itemModal(focusDate,p.id);else if(!wide)expandDay(p===base?null:p);else if(p===base)mini.setView([base.lat,base.lon],17);else{chosen=p;pinsDay()}});if(!main)pin.getElement().dataset.venue=p.id
  }
  const entry=p=>btn(Pins.key(p.cat)+esc(p.name)+"<small>"+esc(p.cat)+" · "+esc(p.z?Math.round(mini.distance(center,[p.lat,p.lon]))+" m":priceLabel(p))+"</small>","see"+esc(p.id));
  let shown=50;
@@ -92,18 +165,23 @@ for(const el of [$("pop"),$("chips"),$("categories"),$("strip")]){
 }
 $("studio").onclick=e=>{
  let x=e.target.closest("button");if(!x||Date.now()<suppress)return;
+ if(x.closest("#strip"))e.stopPropagation();
  if(x.dataset.index)return turn(+x.dataset.index-days().indexOf(focusDate));
  let a=x.dataset.act;if(!a)return;
+ if(a==="stay"){stayModal(state.stays.find(s=>s.id===dayPlan().find(p=>p.role==="Start")?.id)?.id);return}
+ if(a==="view"){detailed=!detailed;renderBoard();return}
+ if(a==="watch"){setView("preview");return}
  if(a==="next"||a==="prev")return turn(a==="next"?1:-1);
  if(a==="left"||a==="right")return $("strip").scrollBy({left:(a==="left"?-1:1)*$("strip").clientWidth*.8,behavior:"smooth"});
- if(a==="city"){setView("explore");$("destinationSearch").hidden=false;$("searchCity").focus();return}
+ if(a==="city"){setView("explore");window.openTrip?.();$("destinationSearch").hidden=false;$("searchCity").focus();return}
  if(a==="dates")return tripSettings();
  if(a==="map")return expandDay();
  if(a==="add"||a==="note"){itemModal(focusDate);if(a==="note")$("itemType").value="note";return}
  if(a.startsWith("edit"))return itemModal(focusDate,a.slice(4));
  if(a.startsWith("see")){
+   if(!wide){showDetail(a.slice(3));return}
    const p=getPlace(a.slice(3));if(!p)return;
-   if(!wide)return expandDay(p);
+
    chosen=p;mini.panTo([p.lat,p.lon]);pinsDay();return;
  }
  if(a.startsWith("like"))return toggleSave(a.slice(4));
@@ -111,13 +189,14 @@ $("studio").onclick=e=>{
  if(a.startsWith("put")){let id=a.slice(3);if(!state.items.some(i=>i.date===focusDate&&i.placeId===id)){addPlaceToDay(id,focusDate);chosen=null;pinsDay()}return}
  if(a==="back")return morphMap(()=>{wide=false;chosen=null;group="All";renderBoard()})
  if(a==="dismiss")chosen=null;
- if(a.startsWith("cat")){group=a.slice(3);chosen=null;if(mini.getZoom()<Streets.minZoom(group))mini.setZoom(Streets.minZoom(group),{animate:false})}
+ if(a==="moreCats"){$("chips").classList.toggle("showCats");$("chips").scrollLeft=0;return}
+ if(a.startsWith("cat")){$("chips").classList.remove("showCats");group=a.slice(3);chosen=null;if(mini.getZoom()<Streets.minZoom(group))mini.setZoom(Streets.minZoom(group),{animate:false})}
  if(a==="saved"||a==="ideas")savedOnly=a==="saved";
  renderBoard()
 };
 let lastTurn=0,suppress=0,startX;
 $("rail").onwheel=e=>{e.preventDefault();if(Date.now()-lastTurn>250){turn(Math.sign(e.deltaY||e.deltaX));lastTurn=Date.now()}};
-$("studio").onpointerdown=e=>{if(e.target.closest("#dial button"))e.target.closest("button").setPointerCapture(e.pointerId);startX=e.target.closest("#rail,#agenda")?e.clientX:null};
+$("studio").onpointerdown=e=>{if(e.target.closest("#dial button"))e.target.closest("button").setPointerCapture(e.pointerId);startX=!e.target.closest("input,select,textarea,.grip")&&e.target.closest("#rail,#agenda")?e.clientX:null};
 $("studio").onpointerup=e=>{if(startX!=null&&Math.abs(e.clientX-startX)>50){suppress=Date.now()+300;turn(e.clientX<startX?1:-1)}startX=null};
 document.addEventListener("keydown",e=>{if(currentView!=="board"||!$("overlay").hidden)return;if(wide&&e.key==="Escape")$("chips").firstChild.click();else if(!wide&&e.target.tagName==="BUTTON"&&["ArrowLeft","ArrowRight"].includes(e.key))turn(e.key==="ArrowRight"?1:-1)});
 setView("board");
@@ -126,7 +205,7 @@ const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 function morphMap(change){
  // Avoid a full-page snapshot blocking map gestures during expansion.
  change();
- if(!reducedMotion.matches)$("geo").animate([{opacity:.8},{opacity:1}],{duration:160});
+ if(!reducedMotion.matches)$("geo").animate([{opacity:.72,scale:".97"},{opacity:1,scale:"1"}],{duration:300,easing:"cubic-bezier(.2,.8,.2,1)"});
 }
 (()=>{
  const shelf=$("shelf");
@@ -149,23 +228,27 @@ function morphMap(change){
    if(offset<1)return;
    strip.scrollLeft+=direction*Math.floor(offset);
    offset%=1;
-   if(strip.scrollLeft>=end-1||strip.scrollLeft<=0){direction=strip.scrollLeft<=0?1:-1;delayUntil=now+1200}
+   strip.onscroll?.()
  }
  requestAnimationFrame(tick);
 })();
 
 function centerGlassMap(){
  const panel=$("agenda"), mobile=matchMedia("(max-width:800px)").matches;
- const offset=mobile?[0,panel.offsetHeight/2]:[panel.offsetWidth/2,0];
+ if(detailed){
+   const coords=routePoints().map(p=>[p.lat,p.lon]);
+   if(coords.length){mini.fitBounds(coords,{padding:[42,55],maxZoom:15,animate:false});return}
+ }
+ const offset=detailed?[0,0]:mobile?[0,panel.offsetHeight/2]:[panel.offsetWidth/2,0];
  const center=mini.unproject(mini.project([base.lat,base.lon],12).subtract(offset),12);
  mini.setView(center,12,{animate:false});
 }
 new ResizeObserver(()=>{
  if(mini&&currentView==="board"){
    mini.invalidateSize({animate:false});
-   if(!wide)centerGlassMap();
+   if(!wide&&!detailed)centerGlassMap();
  }
-}).observe($("spread"));
+}).observe($("geo"));
 
 Streets.loadPicks().then(()=>{
  if(currentView==="board"&&!wide&&!$("studio").matches(":focus-within"))renderBoard();

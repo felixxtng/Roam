@@ -56,7 +56,7 @@ const Streets=(()=>{
      near.push({x,y});seen.set(norm,near);
      const id="osm-"+key;
      const source="https://www.openstreetmap.org/"+(key[0]==="n"?"node/":"way/")+key.slice(1);
-     result.push({id,name,lat,lon,z:min,cat,price:null,season:"all",currency:"AUD",
+     result.push({id,name,address:addr,lat,lon,z:min,cat,price:null,season:"all",currency:"AUD",
        tag:[label,addr||food.split(";").join(" · ").replaceAll("_"," ")].filter(Boolean).join(" · "),
        desc:[addr,food.replaceAll("_"," ").replaceAll("; ",", "),hours&&"Listed hours — "+hours,"OpenStreetMap · "+index.date+" extract. Check details before visiting."].filter(Boolean).join(" · "),
        url:/^https?:\/\//i.test(site)?site:source,source});
@@ -70,7 +70,32 @@ const Streets=(()=>{
  }
  function spread(m,places){
    // Pick one marker per small screen cell. Keep every match in the tray.
-   if(places.length<140)return places;
+   if(m.getZoom()>=13&&places.length<140)return places;
+   if(m.getZoom()<13){
+     const z=m.getZoom(),size=m.getSize(),bins=new Map(),out=[],occupied=[];
+     const radius=z<8?34:z<10?49:z<11?68:73;
+     for(const p of places){
+       const pt=m.latLngToContainerPoint([p.lat,p.lon]);
+       if(pt.x<16||pt.y<16||pt.x>size.x-16||pt.y>size.y-16)continue;
+       const group=Pins.color(p.cat);
+       if(!bins.has(group))bins.set(group,[]);
+       bins.get(group).push({p,pt,rank:isSaved(p.id)||p.id===selectedId?-1:p.photo?0:p.highlight?1:p.regional?3:2})
+     }
+     const queues=[...bins.values()].map(list=>list.sort((a,b)=>a.rank-b.rank||(a.p.prominence||0)-(b.p.prominence||0))).sort((a,b)=>a[0].rank-b[0].rank);
+     const cap=z<11?20:z<12?23:Math.max(18,Math.min(30,Math.round(size.x*size.y/43000)));
+     for(let added=true;added&&out.length<cap;){
+       added=false;
+       for(const q of queues){
+         if(out.length>=cap)break;
+         while(q.length){
+           const {p,pt}=q.shift();
+           if(occupied.some(t=>t.distanceTo(pt)<radius))continue;
+           occupied.push(pt);out.push(p);added=true;break
+         }
+       }
+     }
+     return out
+   }
    const used=new Set(),size=m.getZoom()>=19?25:m.getZoom()>=18?39:m.getZoom()>=16?53:84;
    return places.filter(p=>{
      if(isSaved(p.id)||p.id===selectedId)return true;
@@ -252,18 +277,31 @@ const Streets=(()=>{
            s.rendered=rendered
          };
          const discover=async()=>{
+           if(z<13&&inMel(center.lng,center.lat)&&!(m===leaf&&currentView==="preview")){
+             const regional=await reader("regional.bin",ac.signal);
+             if(!current())return;
+             s.rows=decode(regional,bounds).map((p,i)=>({...p,regional:true,prominence:i}));
+             s.signature=null;
+             update(s.rows);return
+           }
            const rows=[];
            if(z>=13&&inMel(center.lng,center.lat)&&!(m===leaf&&currentView==="preview")){
              // Skip IO for an unchanged view, e.g. a day edit or chip change.
              const boundsKey=bounds.toBBoxString();
              const all=m===leaf?cat==="All"&&!$("localSearch").value:group==="All";
              const zone=zoneFor(bounds);
-             const keys=zone?[zone+"-places"]:z<15&&all&&index.files.has("nearby")?["nearby"]:cells(bounds,"p",10);
+             const keys=zone?[zone+"-places"]:z<15&&all&&index.files.has("nearby")?["nearby","regional"]:cells(bounds,"p",10);
              const signature=boundsKey+"|"+keys.join(",");
              if(s.signature===signature){update(s.rows);return}
              const parts=await Promise.allSettled(keys.map(k=>reader(k+".bin",ac.signal)));
              if(!current())return;
-             for(const part of parts)if(part.status==="fulfilled")rows.push(...decode(part.value,bounds));
+             for(const [i,part] of parts.entries())if(part.status==="fulfilled"){
+               const decoded=decode(part.value,bounds);
+               if(keys[i]==="regional"){
+                 const ids=new Set(rows.map(p=>p.id));
+                 rows.push(...decoded.filter(p=>!ids.has(p.id)).map(p=>({...p,regional:true})))
+               }else rows.push(...decoded)
+             }
              const bad=parts.find(p=>p.status==="rejected");
              if(bad){s.signature=null;s.rows=rows;update(rows);throw bad.reason}
              s.signature=signature;

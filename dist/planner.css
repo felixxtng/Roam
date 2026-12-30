@@ -153,3 +153,54 @@
 #atlas.wide .streetStatus{bottom:112px;left:50%}
 #studio .streetStatus button,.streetStatus button{color:#16654f;border:none;background:none;text-decoration:underline;cursor:pointer;font:inherit;padding:4px}
 @media(max-width:650px){#map .streetStatus{left:50%;top:72px;bottom:auto}}
+#spread.detailed #rows{max-height:none;overflow:visible}
+#spread.detailed #agenda{width:min(530px,55%)}
+.detailed #atlas:not(.wide){position:sticky;float:right;top:12px;width:45%;height:65vh;inset-inline-end:0;border-radius:24px}
+#spread.detailed{display:flow-root;background:#f5f7f4}
+#spread.detailed #agenda:before,#spread.detailed #agenda:after{display:none}
+.visit{padding:18px;margin:12px 0;background:white;border:1px solid #e2e8e3;border-radius:20px;color:#173b33}
+#studio .visit>button{float:right;padding:4px;color:#176050}
+#studio .visit .slot{display:block;font:600 15px system-ui;letter-spacing:0;margin:12px 0}
+#rows .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#rows label{font-size:12px;display:block;margin-top:8px;min-width:0}
+#rows :is(input,textarea,select){display:block;width:100%;min-width:0;font:14px system-ui;border:1px solid #dce4dd;border-radius:10px;background:#fafbf9;padding:9px;margin-top:4px;color:#16352e}
+#previewDates{display:flex;justify-content:space-between;align-items:center;touch-action:pan-y;margin:12px 0;user-select:none}
+#previewDates button{padding:9px 7px;border-radius:15px;font-weight:600;background:none}
+#previewDates .picked{font-size:22px;color:white;background:#145342}
+#previewDates small,.preview-step small,.preview-step b{display:block}
+#previewDates small{font-size:10px;pointer-events:none}
+#previewDates button:disabled{opacity:.3}
+#previewTitle{font-size:23px}
+#playTrip{width:100%}
+.preview-step small{line-height:1.5;color:#65776e}
+.preview-step .step-num{flex-shrink:0;min-width:36px;height:36px;font-size:12px}
+.preview-step.playing{background:#e6f2eb;border-radius:12px}
+@media(max-width:800px){#spread.detailed #agenda{width:100%}.detailed #atlas:not(.wide){position:relative;float:none;width:100%;height:240px;top:0}#spread.detailed{padding-bottom:0}}
+#studio .foldDay{float:right;background:#fff;padding:9px 14px;border-radius:18px}#rows .edge small{display:block;margin-top:5px}
+#spread.detailed{display:grid;grid-template-columns:48% 52%;align-items:start;overflow:visible}
+#spread.detailed #agenda{width:100%;padding:26px 22px;min-width:0}
+#spread.detailed #atlas:not(.wide){grid-column:2;grid-row:1;position:sticky;inset:auto;top:12px;float:none;width:100%;height:clamp(355px,56vh,610px);align-self:start}
+#spread.detailed #agenda{grid-column:1;grid-row:1}
+#rows details.visit,#rows details.dayOptions{margin:0;border:0;border-top:1px solid #183a321c;background:none;border-radius:0;padding:0}
+#rows .stopLine{display:grid;grid-template-columns:42px minmax(0,1fr) auto 12px;align-items:center;gap:9px;min-height:57px;padding:9px 0;list-style:none;color:#173b33}
+#rows summary::-webkit-details-marker{display:none}
+.stopName{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.stopLine time{font-size:13px;font-variant-numeric:tabular-nums}
+.stopBadge{justify-self:center;border-radius:22px;background:#dfece6;color:#145342;min-width:27px;padding:6px;text-align:center;font-size:12px;font-weight:bold}
+.edge .stopBadge{background:#145342;color:white}
+#rows .edge{border-top:1px solid #183a321c}
+#rows .edge:first-child{border:0}
+#rows summary.stopLine:after{content:"";width:6px;height:6px;border:solid #57736a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#rows [open] summary.stopLine:after{transform:rotate(225deg)}
+.visitForm{background:white;padding:15px;border-radius:16px;cursor:auto;margin-bottom:12px}
+#studio .visitForm button{float:right;padding:0 6px}
+#rows .dayOptions{margin-bottom:12px}
+.dayOptions summary{padding:14px 0;color:#436258;font-size:13px}
+@media(max-width:800px){
+ #spread.detailed{display:flex;flex-direction:column}
+ #spread.detailed #atlas:not(.wide){order:-1;height:24dvh;min-height:130px;top:0;z-index:4}
+ #spread.detailed #agenda{grid-area:2/1;padding:16px}
+ #rows .stopLine{gap:5px;grid-template-columns:38px 1fr auto 10px}
+ .stopLine time{font-size:12px}
+ #rows details{scroll-margin-top:26dvh}
+}

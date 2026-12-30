@@ -35,6 +35,22 @@ print("Overview",sum(map(len,embedded.values())))
 for k in ['highlights','nearby']:
     put(k,read(k))
 
+# Small representative sample for wide views. Prefer named visitor destinations,
+# stations and public venues with more complete listings within each grid cell.
+candidates={}
+for k in sorted(files):
+    if not re.fullmatch(r'p[0-9]+_-?[0-9]+',k):continue
+    for row in read(k):
+        _,x,y,name,cat,kind,level,addr,food,hours,site=row
+        if not name or cat=='Other':continue
+        if cat=='Transport' and kind not in ('station','ferry_terminal','aerodrome','bus_station'):continue
+        score=4*(kind in ('museum','zoo','gallery','station','theatre','aquarium','marketplace','mall','theme_park','national_park','viewpoint','attraction','nature_reserve','stadium','cinema','hotel','brewery'))+2*bool(site)+bool(hours)+bool(addr)-2*(kind in ('fast_food','hairdresser','pitch'))
+        key=x//6500,y//5000,cat
+        if key not in candidates or candidates[key][0]<score:candidates[key]=(score,row)
+sample=[r for score,r in sorted(candidates.values(),reverse=True)]
+print('Regional listings',len(sample))
+put('regional',sample)
+
 # Provide complete streets, buildings and the visible venue records around
 # the two initial centres without a second round trip through site auth.
 zones=[]
