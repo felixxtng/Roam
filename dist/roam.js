@@ -29,6 +29,11 @@ $("collapse").setAttribute("aria-label","Toggle nearby places");
 const discovery=$("discovery"),panel=$("filterPanel"),drawer=$("collection"),trip=$("tripMenu");
 one(".searchLine").append($("localSearch"),$("filterToggle"),$("collapse"));
 trip.append(one(".discovery-head"));
+const extras=document.createElement("div");
+extras.className="tripExtras";
+trip.append(extras);
+extras.append($("addStay").parentElement,$("stays"),$("tripNotes"),$("customPlace"),$("exportTrip"));
+$("tripNotes").setAttribute("aria-label","Trip notes");
 panel.prepend(one(".discover-controls .section-row"),$("categories"));
 const typeToggle=document.createElement("button");typeToggle.id="typeToggle";typeToggle.textContent="More categories ⌄";$("categories").after(typeToggle);typeToggle.onclick=()=>{const expanded=$("categories").classList.toggle("allTypes");typeToggle.textContent=expanded?"Fewer categories ⌃":"More categories ⌄"};
 one(".discoverBar").insertBefore(one('.results-line'),$("gallery"));
@@ -46,7 +51,7 @@ window.updateTripChip=()=>{
 function tripOpen(on){
  trip.hidden=!on;$("tripChip").setAttribute("aria-expanded",String(on));
  if(!on)$("destinationSearch").hidden=true;
- if(on)drawer.hidden=true
+ if(on){drawer.hidden=true;oldBoard()}
 }
 window.openTrip=()=>tripOpen(true);
 $("tripChip").onclick=()=>tripOpen(trip.hidden);
@@ -87,7 +92,7 @@ window.updateFilters=()=>{
 function media(p){
  return p.photo||p.img?'<div class="thumb">'+photo(p)+'</div>':''
 }
-const sub=p=>[dist(origin(),p)+" km",p.price==null?"":priceLabel(p)].filter(Boolean).join(" · ");
+const sub=p=>[p.branch,dist(origin(),p)+" km",p.price==null?"":priceLabel(p)].filter(Boolean).join(" · ");
 window.placeCard=p=>'<article class="activity-card" role="button" tabindex="0" data-place="'+esc(p.id)+'">'+media(p)+'<div class="activity-info"><h3>'+esc(p.name)+'</h3><p>'+esc(sub(p))+'</p></div><button class="save-icon '+(isSaved(p.id)?"is-saved":"")+'" aria-label="'+(isSaved(p.id)?"Unsave":"Save")+'" data-save="'+esc(p.id)+'">'+heart+'</button></article>';
 let sourceRect;
 document.addEventListener("click",e=>{
@@ -216,6 +221,7 @@ window.onRoamView=v=>{
 };
 const back=[],forward=[];
 let snapshot=JSON.stringify(state),applying=false;
+window.resetTripHistory=()=>{back.length=0;forward.length=0;snapshot=JSON.stringify(state);buttons()};
 function buttons(){
  $("undo").disabled=!back.length;$("redo").disabled=!forward.length
 }
@@ -267,7 +273,7 @@ document.addEventListener("pointermove",e=>{
  if(!drag)return;
  const {row,rows,y}=drag;
  row.style.transform="translateY("+(e.clientY-y)+"px)";
- const scroller=currentView==="preview"?$("previewTimeline"):$("board"),bounds=scroller.getBoundingClientRect();
+ const scroller=currentView==="preview"?$("previewTimeline"):$("rows").scrollHeight>$("rows").clientHeight?$("rows"):$("board"),bounds=scroller.getBoundingClientRect();
  if(e.clientY<bounds.top+55)scroller.scrollTop-=15;
  if(e.clientY>bounds.bottom-55)scroller.scrollTop+=15;
  drag.target=row;
@@ -312,7 +318,7 @@ window.foldFields=()=>{
  };
  if($("itemForm")){
    const timing=$("itemTime").closest(".two");
-   fold("Travel & costs",$("itemMode").closest(".two"),$("itemCost").closest(".two"));
+   fold("Costs",$("itemCost").closest(".two"));
    fold("Map location",$("itemLat").closest(".two"),$("locateItem"));
    const type=$("itemType");
    const update=()=>{

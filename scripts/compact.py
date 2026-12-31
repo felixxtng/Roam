@@ -7,7 +7,7 @@ cities=[]
 with zipfile.ZipFile(sys.argv[1]).open('cities15000.txt') as f:
  for l in f:
   a=l.decode().split('\t')
-  cities.append([a[1],a[8],float(a[5]),float(a[4]),int(a[14]),a[2]])
+  cities.append([a[1],a[8],float(a[5]),float(a[4]),int(a[14]),a[2],a[17]])
 save('cities',sorted(cities,key=lambda c:-c[4]))
 manifest=json.load(open('mel/index.json'))
 new=defaultdict(list)

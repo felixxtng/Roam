@@ -37,12 +37,17 @@ for k in ['highlights','nearby']:
 
 # Small representative sample for wide views. Prefer named visitor destinations,
 # stations and public venues with more complete listings within each grid cell.
+# Surface recognizable shopping destinations without fetching street-level tiles.
+brands=set("prada|nike|saint laurent|ysl|dior|chanel|gucci|louis vuitton|tiffany & company|burberry|cartier|hermès|balenciaga|celine|rolex|uniqlo|sephora|patagonia|adidas|lululemon|coach|arc'teryx|zara|apple store|aesop|mecca|new balance|onitsuka tiger|the north face|muji|moncler|fendi|ralph lauren|omega|jordan|levis|vans|birkenstock|dr. martens|converse|asics|lego store|swarovski|longchamp|salomon".split('|'))
+shopping=[]
 candidates={}
 for k in sorted(files):
     if not re.fullmatch(r'p[0-9]+_-?[0-9]+',k):continue
     for row in read(k):
         _,x,y,name,cat,kind,level,addr,food,hours,site=row
         if not name or cat=='Other':continue
+        if cat=='Shops' and name.casefold() in brands:
+            shopping.append(row)
         if cat=='Transport' and kind not in ('station','ferry_terminal','aerodrome','bus_station'):continue
         score=4*(kind in ('museum','zoo','gallery','station','theatre','aquarium','marketplace','mall','theme_park','national_park','viewpoint','attraction','nature_reserve','stadium','cinema','hotel','brewery'))+2*bool(site)+bool(hours)+bool(addr)-2*(kind in ('fast_food','hairdresser','pitch'))
         key=x//6500,y//5000,cat
@@ -50,6 +55,8 @@ for k in sorted(files):
 sample=[r for score,r in sorted(candidates.values(),reverse=True)]
 print('Regional listings',len(sample))
 put('regional',sample)
+put('shopping',shopping)
+print('Shopping listings',len(shopping))
 
 # Provide complete streets, buildings and the visible venue records around
 # the two initial centres without a second round trip through site auth.

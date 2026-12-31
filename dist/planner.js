@@ -2,10 +2,10 @@ function grip(id){return '<button type="button" class="grip" aria-label="Reorder
 const oldBoard=renderBoard;
 let focusDate,wide=false,group="All",mini,markers,base,ideas,chosen,savedOnly=false;
 const board=$("board");
-board.innerHTML='<section id="studio"></section><details id="tools"><summary>Trip settings, stays & notes</summary>'+board.innerHTML+'</details>';
+board.innerHTML='<section id="studio"></section><div id="tools" hidden>'+board.innerHTML+'</div>';
 // Reattach legacy toolbar handlers after moving controls
 $("morePlaces").onclick=()=>setView("explore");$("previewTrip").onclick=()=>setView("preview");$("editTrip").onclick=tripSettings;$("addStay").onclick=()=>stayModal();$("customPlace").onclick=customModal;$("addDayItem").onclick=()=>itemModal(focusDate);$("exportTrip").onclick=exportPlan;$("tripNotes").oninput=()=>{state.notes=$("tripNotes").value;save()};
-$("studio").innerHTML='<div id="rail"></div><section id="spread"><div id="agenda"></div><div id="atlas"><div id="geo"></div><div id="chips"></div><div id="pop"></div></div></section><div id="shelf"></div>';
+$("studio").innerHTML='<div id="rail"><div id="dial"></div></div><section id="spread"><div id="agenda"></div><div id="atlas"><div id="geo"></div><div id="chips"></div><button class="mapPreview" data-act="watch">Preview ↗</button><div id="stopBubble"></div><div id="pop"></div></div></section><div id="shelf"></div>';
 const btn=(s,action,cl="")=>'<button class="'+cl+'" data-act="'+action+'">'+s+'</button>';
 let detailed=true,openDay;
 const openVisits=new Set();
@@ -15,20 +15,53 @@ $("agenda").addEventListener("toggle",e=>{
  const id=el.dataset.stop||"options";
  if(el.open)openVisits.add(id);else openVisits.delete(id);
 },true);
+const locationHints=new Map();
+async function locateVisit(detail){
+ const node=detail.querySelector(".visitAddress");
+ if(!node||!detail.open)return;
+ const p=state.items.find(i=>i.id===detail.dataset.stop);
+ if(!mapped(p)||!Streets.inMel(p.lon,p.lat))return;
+ const key=[p.placeId,p.lat,p.lon].join("/");
+ if(!locationHints.has(key)){
+   const x=p.lon*1e5,y=p.lat*1e5;
+   const file="p"+Math.floor(p.lon*10)+"_"+Math.floor(p.lat*10)+".bin";
+   const records=await Streets.reader(file).catch(()=>[]);
+   const exact=records.find(r=>"osm-"+r[0]===p.placeId)?.[7];
+   let best=170,near="";
+   for(const [,a,b,,,,,addr] of records){
+     if(!addr||!/[a-z]/i.test(addr))continue;
+     const metres=1.112*Math.hypot((a-x)*Math.cos(deg(p.lat)),b-y);
+     if(metres<best){best=metres;near=addr}
+   }
+   if(exact||near)locationHints.set(key,exact||"Near "+near)
+ }
+ if(locationHints.has(key))node.textContent=locationHints.get(key)
+}
+$("agenda").addEventListener("toggle",e=>{
+ if(e.target.matches(".visit[open]"))locateVisit(e.target)
+},true);
+function visitLocation(p){
+ if(p.address)return '<span>'+esc(p.address)+'</span>';
+ if(!mapped(p))return "";
+ return '<span class="visitAddress">'+p.lat.toFixed(5)+', '+p.lon.toFixed(5)+'</span>'
+}
 function dayEditor(){
  const rows=dayPlan(),d=focusDate;
  const opts=[["","Tonight’s stay"],["last","Last activity"],...(isMel()?[["airport","Melbourne Airport"]]:[]),...state.stays.map(s=>[s.id,s.name])];
- const settings='<div class="pair"><label>Depart<input type="time" data-setting="depart" value="'+(state.depart?.[d]||"09:00")+'"></label><label>Finish at<select data-setting="finish">'+opts.map(([v,n])=>'<option value="'+esc(v)+'" '+((state.finish?.[d]||"")===v?'selected':'')+'>'+esc(n)+'</option>').join("")+'</select></label></div>';
+ const start=rows.find(p=>p.role==="Start")||{role:"Start",title:"Choose a stay",when:state.depart?.[d]||"09:00"};
+ const end=rows.find(p=>p.role==="End")||{role:"End",title:state.finish?.[d]==="last"?"Last activity":state.stays.find(s=>s.start<=d&&s.end>d)?.name||"Choose destination",when:rows.at(-1)?clock(rows.at(-1).finish):"—"};
+ const depart='<label>Departure time<input '+clockAttributes+' data-setting="depart" value="'+(state.depart?.[d]||"09:00")+'"></label>'+btn(state.stays.some(s=>s.id===start.id)?"Edit stay":"Add stay","stay");
+ const finish='<label>Finish at<select data-setting="finish">'+opts.map(([v,n])=>'<option value="'+esc(v)+'" '+((state.finish?.[d]||"")===v?'selected':'')+'>'+esc(n)+'</option>').join("")+'</select></label>';
  const wrapper=$("rows");
  const summary=p=>'<span class="stopBadge">'+(p.role||p.num)+'</span><span class="stopName">'+esc(p.title)+(p.travel?'<small class="legTime">'+esc(timeText(p.travel))+" · "+esc(modeName[p.mode])+"</small>":"")+'</span><time>'+p.when+(p.clash?' ⚠':'')+'</time>';
- wrapper.innerHTML=(rows.some(p=>p.role==="Start")?"":btn("＋ Stay","stay","addStay"))+rows.map(p=>p.role?(p.role==="Start"?btn(summary(p),"stay","stopLine edge"):'<div class="stopLine edge">'+summary(p)+'</div>'):
- '<div class="stepShell" data-order="'+esc(p.id)+'">'+grip(p.id)+'<details class="visit" data-stop="'+esc(p.id)+'" '+(openVisits.has(p.id)?'open':'')+'><summary class="stopLine">'+summary(p)+'</summary><div class="visitForm">'+btn("Edit","edit"+p.id)+'<small>'+esc(p.leg||"Travel time unset")+(p.clash?' · Timing conflict':'')+'</small>'+
- '<label>Address<input data-field="address" placeholder="Add street address" value="'+esc(p.address||"")+'"></label>'+
- '<div class="pair"><label>Start<input data-field="time" type="time" value="'+esc(p.time||"")+'"></label><label>Stay (min)<input type="number" min="0" data-field="duration" value="'+p.duration+'"></label></div>'+
- '<div class="pair"><label>Travel by<select data-field="transport">'+Object.keys(modeName).filter(k=>k!=="any").map(k=>'<option value="'+k+'" '+(p.mode===k?'selected':'')+'>'+modeName[k]+'</option>').join("")+'</select></label><label>Travel (min)<input type="number" min="0" data-field="travelTime" value="'+p.travel+'"></label></div>'+
+ const endpoint=(p,editor)=>'<details class="dayOptions" data-stop="'+p.role+'" '+(openVisits.has(p.role)?"open":"")+'><summary class="stopLine edge">'+summary(p)+'</summary><div class="visitForm">'+editor+'</div></details>';
+ wrapper.innerHTML=endpoint(start,depart)+rows.filter(p=>!p.role).map(p=>
+ '<div class="stepShell" data-order="'+esc(p.id)+'">'+grip(p.id)+'<details class="visit" data-stop="'+esc(p.id)+'" '+(openVisits.has(p.id)?'open':'')+'><summary class="stopLine">'+summary(p)+'</summary><div class="visitForm">'+btn("Edit","edit"+p.id)+'<div class="visitFacts">'+visitLocation(p)+'<span>'+esc(p.leg||"Travel estimate unavailable")+(p.clash?' · Timing conflict':'')+'</span></div>'+
+ '<div class="pair"><label>Start time<input data-field="time" '+clockAttributes+' value="'+clock(p.begin).slice(0,5)+'"></label><label>End time<input '+clockAttributes+' data-field="end" value="'+clock(p.finish).slice(0,5)+'"></label></div>'+
+ (p.time?btn("Use arrival time","auto"+p.id,"resetTime"):"")+
  '<label>Notes<textarea data-field="notes" rows="2" placeholder="Bookings, reminders…">'+esc(p.notes)+'</textarea></label></div></details></div>').join("")+
- (rows.some(p=>p.num)?"":btn("Explore nearby","map","dropStart"))+
- '<details class="dayOptions" '+(openVisits.has("options")?"open":"")+'><summary>Departure &amp; destination</summary>'+settings+'</details>'+
+ (rows.some(p=>p.num)?"":'<p class="dayHint">Add an activity whenever you’re ready, or drag a place here.</p>')+
+ '<button type="button" data-act="add" aria-label="Add activity" title="Add activity" class="insertStop">+</button>'+endpoint(end,finish)+
  state.items.filter(p=>p.date===d&&p.type==="note").map(p=>btn(esc(p.title),"edit"+p.id)).join("");
 }
 $("agenda").addEventListener("change",e=>{
@@ -36,12 +69,13 @@ $("agenda").addEventListener("change",e=>{
  if(setting)(state[setting]??={})[focusDate]=t.value;
  else if(field){
   const item=state.items.find(i=>i.id===t.closest("[data-stop]").dataset.stop);
-  item[field]=t.type==="number"?Math.max(0,Math.round(+t.value)):t.value;
-  if(field==="transport")item.manualTravel=false;
-  if(field==="travelTime")item.manualTravel=t.value!=="";
+  if(field==="end"){
+   const row=dayPlan().find(p=>p.id===item.id&&!p.role);
+   if(t.value)item.duration=(minutes(t.value)-row.begin%1440+1440)%1440;
+  }else item[field]=t.value;
  }else return;
  save();
- if(field==="notes"||field==="address")return;
+ if(field==="notes")return;
 
  requestAnimationFrame(()=>{
   if(!detailed||currentView!=="board")return;
@@ -64,20 +98,11 @@ renderBoard=function(){
  let stay=state.stays.find(s=>s.start<=night&&s.end>night)||state.stays.find(s=>s.start<=d&&s.end>d);
  base=stay&&Number.isFinite(stay.lat)&&Number.isFinite(stay.lon)?stay:state.dest;
  let items=state.items.filter(i=>i.date===d);
- let count=Math.min(innerWidth<860?5:9,ds.length), first=Math.max(0,Math.min(k-Math.floor(count/2),ds.length-count));
- $("rail").innerHTML=btn(esc(state.dest.name)+" ⌄","city","city")+'<div id="dial">'+btn("‹","prev")+Array.from({length:count},(_,j)=>{
- let i=first+j,n=i-k,t=getDate(ds[i]);return '<button data-index="'+i+'" style="opacity:'+(Math.max(.68,1-Math.abs(n)*.08))+'" class="'+(!n?'current':'')+'"><small>'+t.toLocaleDateString("en",{weekday:"short"})+'</small>'+t.getDate()+(state.items.some(a=>a.date===ds[i])?'<i class="hasStops"></i>':'')+'</button>'}).join("")+btn("›","next")+'</div>'+btn(fmt(state.start)+" – "+fmt(state.end),"dates","dates");
- const prev=$("dial").firstElementChild,next=$("dial").lastElementChild;
- prev.disabled=k===0;next.disabled=k===ds.length-1;
- prev.setAttribute("aria-label","Previous day");next.setAttribute("aria-label","Next day");
- $("rail").querySelectorAll("[data-index]").forEach(x=>drop(x,ds[x.dataset.index]));
- $("agenda").innerHTML='<div><strong>Day '+(k+1)+'</strong> '+longDate(d)+'</div>'+btn("⌂  "+esc(stay?.name||"Add a stay")+" ⌄","stay","stay")+'<div id="rows">'+(items.map((i,j)=>'<details draggable="true" data-item="'+i.id+'"><summary>'+ (i.time||String(j+1).padStart(2,"0"))+'　'+esc(i.title)+'</summary>'+renderItem(i)+btn("Edit or move","edit"+i.id)+'</details>').join("")||btn("◎　Explore nearby<br><small>or drop a place here</small>","map","emptyDay"))+'</div>'+'<div class="dayActions">'+btn("＋ Activity","add","primary")+(detailed?btn("＋ Note","note")+btn("Preview ↗","watch"):btn("View day","view"))+'</div>';
- $("spread").classList.toggle("detailed",detailed);
- if(openDay!==d||!detailed){openVisits.clear();openDay=d}
- if(detailed){
-   $("agenda").firstElementChild.insertAdjacentHTML("afterbegin",btn("Compact","view","foldDay"));
-   dayEditor();
- }
+ planDates.render(ds,k);
+ $("agenda").innerHTML='<div><strong>Day '+(k+1)+'</strong> '+longDate(d)+'</div><div id="rows"></div><div class="dayActions">'+btn("＋ Note","note")+'</div>';
+ $("spread").classList.add("detailed");
+ if(openDay!==d){openVisits.clear();openDay=d}
+ dayEditor();
 
  drop($("agenda"),d);
  if($("agenda").dataset.day!==d){
@@ -112,11 +137,11 @@ renderBoard=function(){
  $("chips").innerHTML=wide?btn("‹ Day "+(k+1)+" · "+items.length,"back","primary")+btn((group==="All"?"Filters":esc(group))+" ⌄","moreCats")+["All",...new Set([...Streets.categoryNames.slice(1),...ideas.map(p=>p.cat)]),"Saved"].map(c=>btn(Pins.key(c)+esc(c),"cat"+esc(c),group===c?"primary":"")).join(""):btn("⤢　Open map","map");
  $("chips").scrollLeft=chipOffset;
  if(!mini){
- mini=L.map("geo",{maxZoom:20,minZoom:3,zoomControl:true,scrollWheelZoom:false,dragging:true,attributionControl:true});
- mini.setView([base.lat,base.lon],12);Streets.watch(mini,()=>{if(currentView==="board")pinsDay()});Streets.layer(mini);
+ mini=L.map("geo",{maxZoom:20,minZoom:3,zoomControl:false,scrollWheelZoom:false,dragging:true,attributionControl:true});
+ L.control.zoom({position:"bottomright"}).addTo(mini);mini.setView([base.lat,base.lon],12);Streets.watch(mini,()=>{if(currentView==="board")pinsDay()});Streets.layer(mini);
  markers=L.layerGroup().addTo(mini);mini.on("click",()=>{if(!wide)expandDay();else{chosen=null;pinsDay()}})
  }
- mini.invalidateSize({animate:false});Streets.refresh(mini);if(!wide){centerGlassMap();mini.dragging.enable();mini.scrollWheelZoom.disable()}else{mini.dragging.enable();mini.scrollWheelZoom.enable()}
+ mini.invalidateSize({animate:false});Streets.refresh(mini);if(!wide){centerGlassMap();mini.dragging.disable();mini.touchZoom.disable();mini.doubleClickZoom.disable();mini.scrollWheelZoom.disable()}else{mini.dragging.enable();mini.touchZoom.enable();mini.doubleClickZoom.enable();mini.scrollWheelZoom.enable()}
  pinsDay()
 };
 function expandDay(p){morphMap(()=>{wide=true;chosen=p;group="All";renderBoard();mini.setView(p?[p.lat,p.lon]:[base.lat,base.lon],p?Math.max(16,mini.getZoom()):base===state.dest?13:16,{animate:false})})}
@@ -138,25 +163,28 @@ function pinsDay(){
 
  const gap=main?35:z<13?32:z>=19?48:z>=18?65:80;const crowded=used.some(q=>!q.small&&Math.abs(q.x-pos.x)<gap&&Math.abs(q.y-pos.y)<gap);
  if(!main&&labels.some(t=>pos.x>t.x&&pos.x<t.x+185&&Math.abs(t.y-pos.y)<34))continue;
- if(crowded&&!main){
-   if(!main&&z>=15&&!used.some(q=>Math.abs(q.x-pos.x)<14&&Math.abs(q.y-pos.y)<14)){
-     L.circleMarker([p.lat,p.lon],{radius:5,weight:1.6,color:"white",fillColor:Pins.color(p.cat),fillOpacity:.92}).addTo(markers).bindTooltip(esc(p.name)).on("click",()=>{chosen=p;pinsDay()});
+ if((p.compactPin||crowded)&&!main){
+   if(p.compactPin&&!used.some(q=>q.distanceTo(pos)<(q.small?22:31))){
+     const html='<div class="mapMini" style="--tone:'+Pins.color(p.cat)+'" ></div>';
+     L.marker([p.lat,p.lon],{title:p.name,icon:L.divIcon({className:"anchorMini",html,iconSize:[22,22]})}).addTo(markers).on("click",()=>{if(!wide)expandDay(p);else{chosen=p;pinsDay()}});
+     pos.small=true;used.push(pos)
+   }else if(!p.compactPin&&z>=15&&!used.some(q=>Math.abs(q.x-pos.x)<14&&Math.abs(q.y-pos.y)<14)){
+     L.circleMarker([p.lat,p.lon],{radius:3.5,weight:1,color:"white",fillColor:Pins.color(p.cat),fillOpacity:.92}).addTo(markers).bindTooltip(esc(p.name)).on("click",()=>{chosen=p;pinsDay()});
      pos.small=true;used.push(pos);
    }
    continue;
  }
- let label=(main||z>=11)&&pos.x<size.x-152&&!used.some(q=>Math.abs(q.x-pos.x)<162&&Math.abs(q.y-pos.y)<42)&&(main||!pins.some(q=>q!==p&&nearLabel(q,pos)));
+ let label=(main||z>=11)&&pos.x<size.x-152&&!used.some(q=>Math.abs(q.x-pos.x)<162&&Math.abs(q.y-pos.y)<42)&&(main||!pins.some(q=>!q.compactPin&&q!==p&&nearLabel(q,pos)));
  if(label)labels.push(pos);
  used.push(pos);
  let color=Pins.color(p===base?"Stays":p.cat||getPlace(p.placeId)?.cat);
  let html='<div style="--tone:'+color+'" class="pinDay '+(main?'hot':'')+'">'+(p===base?pinGlyph('Stays'):p.title?(p.num||pinGlyph(p.airport?"Transport":"Stays")):pinGlyph(p.cat))+(label?'<span>'+esc(p.name||p.title)+'</span>':'')+'</div>';
- const pin=L.marker([p.lat,p.lon],{zIndexOffset:p.num?900:p===base?500:0,icon:L.divIcon({className:"anchorDay",html,iconSize:[32,32]}),title:p.title||""}).addTo(markers).on("click",()=>{if(p.role){if(p.id)stayModal(p.id);return;}if(p.title)itemModal(focusDate,p.id);else if(!wide)expandDay(p===base?null:p);else if(p===base)mini.setView([base.lat,base.lon],17);else{chosen=p;pinsDay()}});if(!main)pin.getElement().dataset.venue=p.id
+ if(!main&&!label){html='<div class="mapMini" style="--tone:'+color+'"></div>';pos.small=true}
+ const pin=L.marker([p.lat,p.lon],{zIndexOffset:p.num?900:p===base?500:0,icon:L.divIcon({className:"anchorDay",html,iconSize:[32,32]}),title:p.title||p.name||""}).addTo(markers).on("click",()=>{if(p.role){if(p.id)stayModal(p.id);return;}if(p.title)itemModal(focusDate,p.id);else if(!wide)expandDay(p===base?null:p);else if(p===base)mini.setView([base.lat,base.lon],17);else{chosen=p;pinsDay()}});if(!main)pin.getElement().dataset.venue=p.id
  }
- const entry=p=>btn(Pins.key(p.cat)+esc(p.name)+"<small>"+esc(p.cat)+" · "+esc(p.z?Math.round(mini.distance(center,[p.lat,p.lon]))+" m":priceLabel(p))+"</small>","see"+esc(p.id));
- let shown=50;
- $("pop").onscroll=()=>{const tray=$("pop");if(wide&&!chosen&&shown<places.length&&tray.scrollLeft+tray.clientWidth+500>tray.scrollWidth){tray.insertAdjacentHTML("beforeend",places.slice(shown,shown+50).map(entry).join(""));shown+=50}};
- $("pop").innerHTML=!wide?"":chosen?'<div class="popupDay">'+btn("×","dismiss")+'<b>'+esc(chosen.name)+'</b><p>'+esc(chosen.tag)+' · '+esc(priceLabel(chosen))+'</p>'+btn(planned.some(i=>i.placeId===chosen.id)?"Added ✓":"＋ Add to day","put"+esc(chosen.id),"primary")+btn(isSaved(chosen.id)?"♥ Saved":"♡ Save","like"+esc(chosen.id))+btn("Details","detail"+esc(chosen.id))+'</div>':places.slice(0,50).map(entry).join("")||'<div class="emptyMap">Zoom in or move to another area</div>';
- if(wide&&!chosen)$("pop").scrollLeft=0;
+ const stops=planned.filter(p=>p.num);
+ $("stopBubble").innerHTML=wide?stops.map(p=>'<button data-act="jump'+p.num+'" title="'+esc(p.title)+'" aria-label="Stop '+p.num+' '+esc(p.title)+'"><b>'+p.num+'</b><span>'+esc(p.title)+'</span></button>').join(""):"";
+ $("pop").innerHTML=!wide?"":chosen?'<div class="popupDay">'+btn("×","dismiss")+'<b>'+esc(chosen.name)+'</b><p>'+esc(chosen.tag)+' · '+esc(priceLabel(chosen))+'</p>'+btn(planned.some(i=>i.placeId===chosen.id)?"Added ✓":"＋ Add to day","put"+esc(chosen.id),"primary")+btn(isSaved(chosen.id)?"♥ Saved":"♡ Save","like"+esc(chosen.id))+btn("Details","detail"+esc(chosen.id))+'</div>':"";
  $("atlas").dataset.count=places.length;
 }
 for(const el of [$("pop"),$("chips"),$("categories"),$("strip")]){
@@ -166,10 +194,14 @@ for(const el of [$("pop"),$("chips"),$("categories"),$("strip")]){
 $("studio").onclick=e=>{
  let x=e.target.closest("button");if(!x||Date.now()<suppress)return;
  if(x.closest("#strip"))e.stopPropagation();
- if(x.dataset.index)return turn(+x.dataset.index-days().indexOf(focusDate));
+
  let a=x.dataset.act;if(!a)return;
  if(a==="stay"){stayModal(state.stays.find(s=>s.id===dayPlan().find(p=>p.role==="Start")?.id)?.id);return}
- if(a==="view"){detailed=!detailed;renderBoard();return}
+ if(a.startsWith("jump")){
+   const p=dayPlan().find(p=>p.num===+a.slice(4));
+   if(mapped(p)){chosen=null;mini.flyTo([p.lat,p.lon],17,{duration:.5});pinsDay()}
+   return
+ }
  if(a==="watch"){setView("preview");return}
  if(a==="next"||a==="prev")return turn(a==="next"?1:-1);
  if(a==="left"||a==="right")return $("strip").scrollBy({left:(a==="left"?-1:1)*$("strip").clientWidth*.8,behavior:"smooth"});
@@ -177,6 +209,7 @@ $("studio").onclick=e=>{
  if(a==="dates")return tripSettings();
  if(a==="map")return expandDay();
  if(a==="add"||a==="note"){itemModal(focusDate);if(a==="note")$("itemType").value="note";return}
+ if(a.startsWith("auto")){state.items.find(i=>i.id===a.slice(4)).time="";save();dayEditor();return}
  if(a.startsWith("edit"))return itemModal(focusDate,a.slice(4));
  if(a.startsWith("see")){
    if(!wide){showDetail(a.slice(3));return}
@@ -194,9 +227,9 @@ $("studio").onclick=e=>{
  if(a==="saved"||a==="ideas")savedOnly=a==="saved";
  renderBoard()
 };
-let lastTurn=0,suppress=0,startX;
-$("rail").onwheel=e=>{e.preventDefault();if(Date.now()-lastTurn>250){turn(Math.sign(e.deltaY||e.deltaX));lastTurn=Date.now()}};
-$("studio").onpointerdown=e=>{if(e.target.closest("#dial button"))e.target.closest("button").setPointerCapture(e.pointerId);startX=!e.target.closest("input,select,textarea,.grip")&&e.target.closest("#rail,#agenda")?e.clientX:null};
+const planDates=createDateStrip($("dial"),{choose:index=>turn(index-days().indexOf(focusDate))});
+let suppress=0,startX;
+$("studio").onpointerdown=e=>{startX=!e.target.closest("input,select,textarea,.grip")&&e.target.closest("#agenda")?e.clientX:null};
 $("studio").onpointerup=e=>{if(startX!=null&&Math.abs(e.clientX-startX)>50){suppress=Date.now()+300;turn(e.clientX<startX?1:-1)}startX=null};
 document.addEventListener("keydown",e=>{if(currentView!=="board"||!$("overlay").hidden)return;if(wide&&e.key==="Escape")$("chips").firstChild.click();else if(!wide&&e.target.tagName==="BUTTON"&&["ArrowLeft","ArrowRight"].includes(e.key))turn(e.key==="ArrowRight"?1:-1)});
 setView("board");
@@ -246,7 +279,7 @@ function centerGlassMap(){
 new ResizeObserver(()=>{
  if(mini&&currentView==="board"){
    mini.invalidateSize({animate:false});
-   if(!wide&&!detailed)centerGlassMap();
+   if(!wide)centerGlassMap();
  }
 }).observe($("geo"));
 

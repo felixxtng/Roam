@@ -109,6 +109,7 @@ const Pins=(()=>{
      let {button,caption,face}=e;
      button.dataset.key=p.key;
      button.dataset.kind=p.kind;
+     button.classList.toggle("smallVenue",!!p.compactPin);
      button.classList.toggle("is-home",p.home===true);
      button.classList.toggle("is-saved",!!p.saved);
      const title=p.short||p.name;
@@ -161,14 +162,15 @@ const Pins=(()=>{
    let n=0;
    for(const pt of places){
      const {e,x,y}=pt,p=e.p,route=p.kind==="route";
-     const separation=route?39:z<13?32:z>=19?56:z>=18?73:z>=16?94:105;
+     if(p.compactPin&&p.id!==hovered&&p.id!==selectedId){dots.push(pt);continue}
+     const separation=route?39:z<15?32:z>=19?56:z>=18?73:z>=16?94:105;
      const near=taken.find(t=>Math.hypot(t.x-x,t.y-y)<separation);
      if(near){
        if(route)near.e.peers.push(p);
        dots.push(pt);continue;
      }
      const isNew=e.stage!=="full";
-     stage(e,"full",descending?0:Math.min(150,n*27));
+     pt.delay=descending?0:Math.min(135,n*16);
      if(isNew)n++;
      taken.push(pt);
      e.button.classList.toggle("is-current",p.id===hovered||p.id===selectedId||p.key===focused);
@@ -178,25 +180,24 @@ const Pins=(()=>{
    for(const pt of dots){
      if(pt.e.p.kind==="route"){stage(pt.e,"hidden");continue;}
      if(taken.some(t=>Math.hypot(t.x-pt.x,t.y-pt.y)<32)||small.some(t=>Math.hypot(t.x-pt.x,t.y-pt.y)<22)){stage(pt.e,"hidden");continue;}
-     stage(pt.e,"dot");pt.e.host.style.zIndex="200";small.push(pt);
+     stage(pt.e,"dot",Math.min(180,small.length*5));pt.e.host.style.zIndex="200";small.push(pt);
    }
    // Measure label text separately so it can never move the geographic anchor.
-   const occupied=[...taken,...small].map(({x,y,e})=>{let r=e.stage==="full"?21:6;return [x-r,y-r,x+r,y+r]});
+   const occupied=[...taken,...small].map(({x,y},i)=>{let r=i<taken.length?21:6;return [x-r,y-r,x+r,y+r]});
    const rect=$("map").getBoundingClientRect();
    for(const node of document.querySelectorAll(".map-top,.map-right,.topbar nav,.topright,#tripChip,.discovery,.preview-panel,.reopen")){
      if(node.hidden)continue;
      let r=node.getBoundingClientRect();
      if(r.width>0)occupied.push([r.left-rect.left-4,r.top-rect.top-4,r.right-rect.left+4,r.bottom-rect.top+4]);
    }
-   for(const {e,x,y} of taken){
+   for(const {e,x,y,delay} of taken){
      const p=e.p,b=e.button;
      const count=e.peers.length;
      const extra=count?"+"+count:"";if(b.dataset.extra!==extra)b.dataset.extra=extra;
      let title=count?p.name+" and "+count+" more stops":p.name;
      if(b.getAttribute("aria-label")!==title)b.setAttribute("aria-label",title);
      let side="";
-     const labelAt=p.kind==="city"?0:p.home?7.5:p.kind==="route"?6:p.rank<6?7.45:p.rank<12?9.1:11;
-     if(z>=labelAt||p.id===hovered||p.key===focused){
+     {
        let w=e.width||(e.width=e.caption.offsetWidth+6);
        for(const dir of [1,-1]){
          const left=dir===1?x+22:x-22-w,right=left+w;
@@ -205,6 +206,7 @@ const Pins=(()=>{
          side=dir===1?"right":"left";occupied.push([left,y-15,right,y+15]);break;
        }
      }
+     stage(e,side||p.kind==="route"?"full":"dot",delay);
      if(b.dataset.side!==side)b.dataset.side=side;
    }
  }
@@ -212,7 +214,7 @@ const Pins=(()=>{
    if(!mapLoaded||currentView!=="explore")return;
    focused="";
    const list=arr.map(p=>{
-     const i=landmarks.indexOf(p.id),rank=i<0?20+(Number(String(p.id).replace(/\D/g,"").slice(-3))||0)%60:i;
+     const i=landmarks.indexOf(p.id),rank=p.brand?(p.z===9?2:10):i<0?20+(Number(String(p.id).replace(/\D/g,"").slice(-3))||0)%60:i;
      return {...p,key:"place-"+p.id,kind:"place",short:shortNames[p.id],saved:isSaved(p.id),rank,
        level:leaf.getZoom()<13?0:p.z?5:arr.length<=3?6.2:i<0?7.1+(rank%6)*.35:i<7?6.35+i*.12:7.25+(i-7)*.175, click:()=>showDetail(p.id)};
    });

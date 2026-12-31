@@ -64,41 +64,75 @@ const Streets=(()=>{
    return result;
  }
  function minZoom(category){
-   if(["F&B","Restaurants","Bars","Cafés","Desserts","Activities","Stays","Shops"].includes(category))return 16;
+   if(category==="Shops")return 0;
+   if(["F&B","Restaurants","Bars","Cafés","Desserts","Activities","Stays"].includes(category))return 16;
    if(["Essentials","Other","Transport"].includes(category))return 17;
    return category==="All"||category==="Saved"?0:13;
  }
  function spread(m,places){
-   // Pick one marker per small screen cell. Keep every match in the tray.
-   if(m.getZoom()>=13&&places.length<140)return places;
-   if(m.getZoom()<13){
-     const z=m.getZoom(),size=m.getSize(),bins=new Map(),out=[],occupied=[];
-     const radius=z<8?34:z<10?49:z<11?68:73;
+   // City scale has two independent budgets. Keep the editorial pins sparse
+   // while allowing small, tappable groups to reveal busy neighbourhoods.
+   const z=m.getZoom();
+   if(z<15){
+     const size=m.getSize(),bins=new Map(),out=[],occupied=[],small=[];
+     const scale=Math.min(1,Math.sqrt(size.x*size.y/660000));
+     const cap=Math.max(4,Math.round((z<11?12:z<12?14:z<13?15:z<14?17:20)*scale));
+     const dots=Math.round((z<14?40:48)*scale);
+     const radius=z<9?50:z<12?78:88;
+     const bounds=m.getContainer().getBoundingClientRect();
+     const overlays=m===leaf?".topbar nav,.topright,#tripChip,.brand,.discovery,.map-top,.map-right":"#chips,.mapPreview,#stopBubble";
+     const avoid=[...document.querySelectorAll(overlays)].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height);
      for(const p of places){
        const pt=m.latLngToContainerPoint([p.lat,p.lon]);
-       if(pt.x<16||pt.y<16||pt.x>size.x-16||pt.y>size.y-16)continue;
+       if(pt.x<14||pt.y<14||pt.x>size.x-14||pt.y>size.y-14)continue;
+       const x=pt.x+bounds.left,y=pt.y+bounds.top;
+       if(avoid.some(r=>x>r.left-12&&x<r.right+12&&y>r.top-12&&y<r.bottom+12))continue;
        const group=Pins.color(p.cat);
        if(!bins.has(group))bins.set(group,[]);
-       bins.get(group).push({p,pt,rank:isSaved(p.id)||p.id===selectedId?-1:p.photo?0:p.highlight?1:p.regional?3:2})
+       const rank=p.id===selectedId?-2:isSaved(p.id)?-1:p.brand&&!p.centre?(p.z===9?0:2):p.photo?1:p.highlight?2:
+         ["Sights","Culture","Nature","Events","City","Activities","Adventure","Wildlife","Coast"].includes(p.cat)?3:
+         p.cat==="Essentials"?7:["Stays","Transport","Other"].includes(p.cat)?6:p.regional?5:4;
+       bins.get(group).push({p,pt,rank})
      }
      const queues=[...bins.values()].map(list=>list.sort((a,b)=>a.rank-b.rank||(a.p.prominence||0)-(b.p.prominence||0))).sort((a,b)=>a[0].rank-b[0].rank);
-     const cap=z<11?20:z<12?23:Math.max(18,Math.min(30,Math.round(size.x*size.y/43000)));
-     for(let added=true;added&&out.length<cap;){
-       added=false;
-       for(const q of queues){
-         if(out.length>=cap)break;
-         while(q.length){
-           const {p,pt}=q.shift();
-           if(occupied.some(t=>t.distanceTo(pt)<radius))continue;
-           occupied.push(pt);out.push(p);added=true;break
-         }
+     const candidates=[];
+     for(let i=0,more=true;more;i++){
+       more=false;
+       for(const q of queues)if(q[i]){candidates.push(q[i]);more=true}
+       if(candidates.length>=1800)break
+     }
+     const mixed=bins.size>3;
+     const chosen=new Set();
+     const ordered=candidates.slice().sort((a,b)=>a.rank-b.rank);
+     // Give landmark labels first choice, then fill gaps with nearby amenities.
+     const featured=ordered.filter(({p,rank})=>rank<0||!mixed||!["Essentials","Other"].includes(p.cat));
+     const counts=new Map();
+     for(const {p,pt,rank} of featured){
+       if(out.length>=cap)break;
+       const group=Pins.color(p.cat),count=counts.get(group)||0;
+       if(mixed&&rank>=0&&count>=(["Transport","Stays"].includes(p.cat)?1:4))continue;
+       if(occupied.some(t=>t.distanceTo(pt)<radius))continue;
+       counts.set(group,count+1);occupied.push(pt);out.push(p);chosen.add(p.id)
+     }
+     // Start with a mix of categories, then backfill sparse areas from any group.
+     const secondary=new Map();
+     const pool=[...ordered.filter(({rank})=>rank<=2),...candidates];
+     for(const {p,pt,backfill} of pool){
+       if(small.length>=dots)break;
+       if(chosen.has(p.id)||occupied.some(t=>t.distanceTo(pt)<33)||small.some(t=>t.distanceTo(pt)<23))continue;
+       const group=Pins.color(p.cat),count=secondary.get(group)||0;
+       if(mixed&&count>=8&&!backfill){
+         pool.push({p,pt,backfill:true});continue
        }
+       secondary.set(group,count+1);chosen.add(p.id);
+       small.push(pt);out.push({...p,compactPin:true})
      }
      return out
    }
+   if(places.length<140)return places;
    const used=new Set(),size=m.getZoom()>=19?25:m.getZoom()>=18?39:m.getZoom()>=16?53:84;
    return places.filter(p=>{
-     if(isSaved(p.id)||p.id===selectedId)return true;
+     if(isSaved(p.id)||p.id===selectedId||p.brand)return true;
      const point=m.latLngToContainerPoint([p.lat,p.lon]);
      const key=Math.floor(point.x/size)+":"+Math.floor(point.y/size);
      if(used.has(key))return false;
@@ -144,7 +178,34 @@ const Streets=(()=>{
    pending.set(key,load);return load
  }
  async function loadPicks(){
-   const [,values]=await Promise.all([metadata(),reader("highlights.bin")]);
+   const [,values,shops]=await Promise.all([metadata(),reader("highlights.bin"),reader("shopping.bin")]);
+   const official={
+     "osm-n13789079428":["80 Collins Street, Melbourne","https://www.ysl.com/en-au/stores/melbourne-collins-street-37012"],
+     "osm-n13789079433":["77 Collins Street, Melbourne","https://www.prada.com/ww/en/store-locator/australia/prada_australia_melbourne_collins_st/S530.html"],
+     "osm-n8639133683":["Emporium Melbourne, 287 Lonsdale Street","https://www.nike.com/au/retail/s/nike-emporium"]
+   };
+   const branches=[
+     ["prada","Prada","https://www.prada.com/ww/en/store-locator/australia/prada_australia_melbourne_chadstone/S531.html",""],
+     ["ysl","Saint Laurent","https://www.ysl.com/en-au/stores/chadstone-37002","G044, "],
+     ["nike","Nike","https://www.nike.com/au/retail/s/nike-chadstone","Shop 328, "]
+   ];
+   // With no indoor unit coordinates use the centre's pin, never a fabricated offset.
+   const mall=data.find(p=>p.id==="chad");
+   const retailers=decode(shops,L.latLngBounds([-90,-180],[90,180]));
+   if(mall)for(const [key,name,url,unit] of branches){
+     retailers.push({id:"chad-"+key,name,lat:mall.lat,lon:mall.lon,cat:"Shops",address:unit+"Chadstone, 1341 Dandenong Road",
+       price:null,currency:"AUD",season:"all",url,desc:"Pin marks Chadstone shopping centre. Check the centre directory for the store entrance.",centre:true})
+   }
+   for(const p of retailers){
+     if(official[p.id])[p.address,p.url]=official[p.id];
+     const alias={"Saint Laurent":"YSL · Yves Saint Laurent","Louis Vuitton":"LV","Tiffany & Company":"Tiffany & Co"}[p.name]||"";
+     if(!p.address&&p.lon>145.079&&p.lon<145.086&&p.lat>-37.89&&p.lat< -37.88)p.address="Chadstone, 1341 Dandenong Road";
+     p.tag=[alias,p.address||p.tag||"Shopping"].filter(Boolean).join(" · ");
+     p.brand=true;p.z=official[p.id]?9:11;
+     p.branch=p.centre?"Chadstone":p.address?.startsWith("Emporium")?"Emporium Melbourne":p.address||
+       (p.lon>144.948&&p.lon<144.98&&p.lat> -37.83&&p.lat< -37.798?(p.lat< -37.82?"Southbank":"Melbourne CBD"):"");
+     data.push(p)
+   }
    for(const p of decode(values,L.latLngBounds([-90,-180],[90,180]))){
      if(data.some(q=>normal(q.name)===normal(p.name)&&dist(p,q)<.8))continue;
      data.push({...p,z:10,highlight:true})
@@ -199,6 +260,9 @@ const Streets=(()=>{
      const stamp=s.stamp;
      const current=()=>stamp===s.stamp&&el.offsetWidth>0;
      if(!current())return;
+     if(s.layer?.showFrame()){
+       s.rendered=null;el.dataset.load="ready";return
+     }
      const start=performance.now();
      s.notice=setTimeout(()=>{
        if(current()&&s.layer?.enabled&&local(m)){
@@ -228,7 +292,7 @@ const Streets=(()=>{
            if(!street){s.layer?.clear();return}
            const margin=Math.min(112,Math.ceil(m.getSize().x*.09));
            const padded=L.latLngBounds(m.containerPointToLatLng([-margin,-margin]),m.containerPointToLatLng(m.getSize().add([margin,margin])));
-           const rendered=padded.toBBoxString()+"|"+z+"|"+m.getSize().x+"|"+m.getSize().y;
+           const rendered=currentView+"|"+padded.toBBoxString()+"|"+z+"|"+m.getSize().x+"|"+m.getSize().y;
            if(s.rendered===rendered&&s.layer.visible())return;
            s.rendered=null;
            const zone=zoneFor(bounds);
@@ -325,11 +389,107 @@ const Streets=(()=>{
  function layer(m){
    const s=active.get(m);
    m.attributionControl?.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="credits.html">Sources</a>');
-   const canvas=L.DomUtil.create("canvas","localMap leaflet-zoom-animated",m.getPane("tilePane"));
+   const canvas=L.DomUtil.create("div","localMap leaflet-zoom-animated",m.getPane("tilePane"));
+   const day=L.DomUtil.create("canvas","daySurface",canvas);
+   const night=L.DomUtil.create("canvas","nightSurface",canvas);
    canvas.style.cssText="position:absolute;pointer-events:none;z-index:230";
-   let at,level;
+   let at,level,overview;
+   // Hold one low-resolution copy of the route overview behind the current
+   // street layer. Zooming out then has geography to reveal immediately.
+   function holdOverview(){
+     if(overview||!at||canvas.hidden||m!==leaf||!s.layer.enabled||!night.width)return;
+     const el=L.DomUtil.create("div","localMap leaflet-zoom-animated",m.getPane("tilePane"));
+     el.style.cssText=canvas.style.cssText;el.style.zIndex=215;
+     for(const surface of [day,night]){
+       const copy=L.DomUtil.create("canvas",surface.className,el);
+       copy.width=canvas.clientWidth;copy.height=canvas.clientHeight;
+       copy.getContext("2d").drawImage(surface,0,0,copy.width,copy.height)
+     }
+     overview={at,level,el}
+   }
+   // Cache rendered views, not just geometry. No path construction or label
+   // placement needs to run between the prepared camera moves.
+   let frames=[],incoming;
+   function clearBlend(){incoming?.el.remove();incoming=null}
+   function blend(target,z){
+     clearBlend();
+     const f=frames.find(v=>v.z===z&&m.project(target,z).distanceTo(m.project(v.target,z))<5);
+     if(!f)return;
+     const el=L.DomUtil.create("div","localMap leaflet-zoom-animated",m.getPane("tilePane"));
+     el.style.cssText="position:absolute;pointer-events:none;z-index:235;opacity:0;width:"+f.w+"px;height:"+f.h+"px";
+     f.light.className="daySurface";f.dark.className="nightSurface";
+     el.append(f.light,f.dark);
+     incoming={el,f,from:m.getZoom(),origin:m.project(m.getCenter(),z)};
+     position()
+   }
+   function releaseOverview(){
+     clearBlend();overview?.el.remove();overview=null;frames=[];
+     delete m.getContainer().dataset.prepared
+   }
+   function showFrame(){
+     if(!frames.length||!s.layer.enabled||currentView!=="preview")return false;
+     const z=m.getZoom(),center=m.project(m.getCenter(),z),size=m.getSize();
+     const f=frames.find(v=>v.z===z&&v.w>=size.x&&v.h>=size.y&&center.distanceTo(m.project(v.target,z))<5);
+     if(!f)return false;
+     clearBlend();at=f.at;level=z;
+     canvas.style.width=f.w+"px";canvas.style.height=f.h+"px";
+     for(const [node,copy] of [[day,f.light],[night,f.dark]]){
+       node.width=copy.width;node.height=copy.height;
+       node.getContext("2d").drawImage(copy,0,0)
+     }
+     canvas.hidden=false;position();return true
+   }
+   async function prepare(targets,signal){
+     if(!s.layer.enabled||!local(m))return false;
+     await metadata();
+     const size=m.getSize(),w=size.x+160,h=size.y+160;
+     // Keep one steady overview on routes that would need live tile downloads.
+     if(targets.some(({target,z})=>{
+       const center=m.project(target,z),half=size.divideBy(2);
+       return z<11||[center.subtract(half),center.add(half)].some(point=>{
+         const {lng,lat}=m.unproject(point,z);return !inMel(lng,lat)
+       })
+     }))return false;
+     const unique=targets.filter(({target,z},i)=>
+       !targets.slice(0,i).some(t=>t.z===z&&m.project(target,z).distanceTo(m.project(t.target,z))<3));
+     // Two palettes, at most ~96 MB of raster data across the entire day.
+     const ratio=Math.min(1,Math.sqrt(12000000/(unique.length*w*h)),4096/w,4096/h);
+     const result=[];
+     const surface=()=>{
+       const node=document.createElement("canvas");
+       node.width=Math.ceil(w*ratio);node.height=Math.ceil(h*ratio);
+       const ctx=node.getContext("2d",{alpha:false});ctx.scale(node.width/w,node.height/h);
+       return ctx
+     };
+     for(const {target,z} of unique){
+       if(signal.aborted)return;
+       const origin=m.project(target,z).subtract([w/2,h/2]);
+       const at=m.unproject(origin,z),bounds=L.latLngBounds(at,m.unproject(origin.add([w,h]),z));
+       const {base,detail}=mapFiles(bounds,z,zoneFor(bounds));
+       const parts=await Promise.all([...base,...detail].map(key=>streets(key).catch(()=>[])));
+       if(signal.aborted)return;
+       if(!parts.some((part,i)=>base[i]!=="sea"&&part.length))continue;
+       await new Promise(requestAnimationFrame);
+       if(signal.aborted)return;
+       const light=surface(),dark=surface();
+       draw(m,light,w,h,parts,index.names,at,dark,z);
+       result.push({target,z,w,h,at,light:light.canvas,dark:dark.canvas})
+     }
+     if(signal.aborted)return;
+     if(result.length!==unique.length)return false;
+     frames=result;m.getContainer().dataset.prepared=String(frames.length);
+     s.refresh();return true
+   }
    function position(){
      if(!at)return;
+     if(incoming){
+       const {el,f,from,origin}=incoming;
+       L.DomUtil.setTransform(el,m.latLngToLayerPoint(f.at),m.getZoomScale(m.getZoom(),f.z));
+       const progress=from===f.z?origin.distanceTo(m.project(m.getCenter(),f.z))/Math.max(1,origin.distanceTo(m.project(f.target,f.z))):(m.getZoom()-from)/(f.z-from);
+       const a=Math.min(1,Math.max(0,(progress-.32)/.64));
+       el.style.opacity=a*a*(3-2*a)
+     }
+     if(overview)L.DomUtil.setTransform(overview.el,m.latLngToLayerPoint(overview.at),m.getZoomScale(m.getZoom(),overview.level));
      const scale=m.getZoomScale(m.getZoom(),level);
      L.DomUtil.setTransform(canvas,m.latLngToLayerPoint(at),scale);
    }
@@ -344,7 +504,7 @@ const Streets=(()=>{
      if(local&&m.hasLayer(background))background.remove();
      if(!local)canvas.hidden=true;
    };
-   s.layer={enabled:true,visible:()=>!canvas.hidden&&!!at,
+   s.layer={holdOverview,releaseOverview,prepare,blend,showFrame,enabled:true,visible:()=>!canvas.hidden&&!!at,
      coversView(){
        if(!at||canvas.hidden||level!==m.getZoom())return false;
        const pt=m.latLngToContainerPoint(at),size=m.getSize();
@@ -354,16 +514,22 @@ const Streets=(()=>{
      paint(parts,names,margin){
        const size=m.getSize(),w=size.x+margin*2,h=size.y+margin*2,ratio=Math.min(2,devicePixelRatio||1,4096/w,4096/h);
        level=m.getZoom();at=m.containerPointToLatLng([-margin,-margin]);
-       canvas.width=w*ratio;canvas.height=h*ratio;canvas.style.width=w+"px";canvas.style.height=h+"px";
-       const ctx=canvas.getContext("2d",{alpha:false,willReadFrequently:true});ctx.scale(ratio,ratio);
-       draw(m,ctx,w,h,parts,names,at);
+       canvas.style.width=w+"px";canvas.style.height=h+"px";
+       function surface(node){
+         node.width=w*ratio;node.height=h*ratio;
+         const ctx=node.getContext("2d",{alpha:false});
+         ctx.scale(ratio,ratio);return ctx
+       }
+       const both=m===leaf&&currentView==="preview";
+       if(!both&&night.width)night.width=0;
+       draw(m,surface(day),w,h,parts,names,at,both?surface(night):null);
        canvas.hidden=false;position();
      }
    };
    m.on("moveend resize",sync);sync();s.refresh();return s.layer;
  }
- function draw(m,c,w,h,parts,names,at){
-   const z=m.getZoom(),world=256*2**z,origin=m.project(at,z);
+ function draw(m,c,w,h,parts,names,at,dark,z=m.getZoom()){
+   const world=256*2**z,origin=m.project(at,z);
    const X=x=>world*(.5+x/36000000)-origin.x;
    const Y=y=>world*(.5-Math.asinh(Math.tan(y*Math.PI/18000000))/(Math.PI*2))-origin.y;
    c.fillStyle="#f2f1ec";c.fillRect(0,0,w,h);
@@ -395,25 +561,38 @@ const Streets=(()=>{
      }
      if(mark&&kind<=z-9&&best>120)labels.push(mark);
    }
+   // Reuse exactly the same paths and labels for both palettes during twilight.
+   paintPalette(c,false);
+   if(dark)paintPalette(dark,true);
+   function paintPalette(c,isNight){
+   used.clear();
+   if(isNight){c.fillStyle="#132135";c.fillRect(0,0,w,h)}
    c.lineCap="round";c.lineJoin="round";
-   for(const [k,color] of [[11,"#cfe6cc"],[10,"#acd9ec"],[12,"#dfded9"]]){c.fillStyle=color;for(const path of groups[k])c.fill(path)}
-   const stroke=(k,color,width)=>{c.lineWidth=width;c.strokeStyle=color;for(const path of groups[k])c.stroke(path)};
+   for(const [k,color] of [[11,"#cfe6cc"],[10,"#acd9ec"],[12,"#dfded9"]]){c.fillStyle=isNight?({11:"#183a39",10:"#081827",12:"#213148"})[k]:color;for(const path of groups[k])c.fill(path)}
+   const stroke=(k,color,width)=>{c.lineWidth=width;c.strokeStyle=isNight?(k===9?"#285578":k>=7?"#384961":color==="#dedbd2"?"#182538":k===1?"#b28c63":k===2?"#806d62":k<=4?"#4c6078":"#354962"):color;for(const path of groups[k])c.stroke(path)};
    const f=Math.min(6,Math.max(.55,2**((z-14)*.52)));
    stroke(9,"#a2d4e9",2.5*f);
    c.setLineDash([3,4]);stroke(8,"#c4bfc1",1.3*f);stroke(7,"#cecac1",.85*f);c.setLineDash([]);
    for(let k=6;k>=1;k--)stroke(k,"#dedbd2",([0,6,5,4,3,2.4,1.5][k]*f)+1.3);
    for(let k=6;k>=1;k--)stroke(k,k===1?"#f9d898":k===2?"#fff2ce":"#fff",[0,6,5,4,3,2.4,1.5][k]*f);
-   const boxes=[];
+   const boxes=[],towns=[];
    c.textAlign="center";c.textBaseline="middle";
    function write(text,x,y,angle,font,color){
      if(x<0||y<0||x>w||y>h||used.has(text))return;
      c.font=font;const width=c.measureText(text).width*.54;
-     const dx=Math.abs(Math.cos(angle))*width+10,dy=Math.abs(Math.sin(angle))*width+10;
+     const dx=Math.abs(Math.cos(angle))*width+22,dy=Math.abs(Math.sin(angle))*width+18;
      if(boxes.some(a=>Math.abs(x-a[0])<a[2]+dx&&Math.abs(y-a[1])<a[3]+dy))return;
-     boxes.push([x,y,dx,dy]);used.add(text);c.save();c.translate(x,y);c.rotate(angle);c.lineWidth=3;c.strokeStyle="#ffffffcf";c.strokeText(text,0,0);c.fillStyle=color;c.fillText(text,0,0);c.restore();
+     boxes.push([x,y,dx,dy]);used.add(text);c.save();c.translate(x,y);c.rotate(angle);c.lineWidth=3;c.strokeStyle=isNight?"#101d30cf":"#ffffffcf";c.strokeText(text,0,0);c.fillStyle=isNight?"#c3cfdf":color;c.fillText(text,0,0);c.restore();
    }
-   if(z<16)for(const [name,x,y,type] of names)if(type!=="locality"&&type!=="neighbourhood")write(name,X(x*1e5),Y(y*1e5),0,"600 14px system-ui","#556565");
+   if(z<16)for(const [name,x,y,type] of names){
+     if(type==="locality"||type==="neighbourhood")continue;
+     const px=X(x*1e5),py=Y(y*1e5);
+     if(towns.some(([a,b])=>Math.abs(a-px)<240&&Math.abs(b-py)<130))continue;
+     write(name,px,py,0,"550 12px system-ui","#758480");
+     if(used.has(name))towns.push([px,py])
+   }
    for(const [k,name,x,y,a] of labels.sort((a,b)=>a[0]-b[0]))write(name,x,y,a,z>=16?"500 12px system-ui":"500 10px system-ui","#72787a");
+ }
  }
  return {loadPicks,watch,layer,minZoom,spread,placeRank,inMel,categoryNames,reader,refresh:m=>active.get(m)?.refresh(),rows:m=>active.get(m)?.rows||[],towns:()=>index?.names||[]};
 })();
