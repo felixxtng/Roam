@@ -2,9 +2,9 @@
 
 **Turn a map full of saved places into a day that fits.**
 
-![Roam planning board showing a morning at Monash University, three numbered stops and the return to campus](docs/roam-planner.webp)
+![Roam welcome screen with a searchable globe centred on Asia and Australia](docs/roam-welcome.jpg)
 
-[Try the demo](#a-60-second-demo) · [Run locally](#run-locally) · [How it works](#how-it-works) · [Data and coverage](#map-coverage-and-limitations)
+[See Roam in action](#roam-in-action) · [Try the demo](#a-60-second-demo) · [Run locally](#run-locally) · [How it works](#how-it-works) · [Data and coverage](#map-coverage-and-limitations)
 
 You’ve saved a café, found a theatre and spotted an exhibition near campus. Can you visit all three and get back by lunch?
 
@@ -22,20 +22,40 @@ Roam is a browser-based travel planner that lets you answer that question while 
 
 **The map doubles as a working itinerary.** Reorder a stop in Preview and the change carries back to Plan. Give yourself an extra half hour at lunch and the later flexible stops shift with it. A fixed booking stays put, with a warning if the new schedule runs late.
 
+## Roam in action
+
+### Explore Singapore
+
+Open the nearby list to compare the National Gallery, Merlion Park and Gardens by the Bay. Tap a heart to keep an idea for later, or zoom in to see cafés and shops along a street.
+
+![Singapore map with category pins and a list of nearby places](docs/roam-explore.jpg)
+
+### Plan a morning in Melbourne
+
+A 09:00 start at Monash leaves time for breakfast at Wholefoods and an hour at Jells Park. Drag a stop to change the order and Roam updates the route and return time.
+
+![Melbourne day planner with a return to campus at 11:16 and photo suggestions below](docs/roam-plan.jpg)
+
+### Preview the day after dark
+
+Press **Play day** to follow each leg, or drag the clock to see the map change after sunset. The Singapore example includes two hours of visits and an estimated 19 minutes of travel. The dotted line shows stop order.
+
+![Singapore preview with two stops, the itinerary timeline and the map at night](docs/roam-night.jpg)
+
 ## A 60-second demo
 
 [Launch Roam locally](#run-locally) and use the example Melbourne trip, **9–25 August 2027**, with a stay at Monash University in Clayton from 9 to 20 August.
 
-1. **Find a place.** Choose **Open Melbourne trip** on the welcome screen. On Day 1, open the map near campus. Zoom in and select a café. Add it to the day, then pick a second stop.
+1. **Find a place.** Search for **Melbourne** on the welcome screen, select the Australian result and open **Plan**. On Day 1, open the map near campus. Zoom in and select a café. Add it to the day, then pick a second stop.
 2. **Test an idea.** Return to Plan. Expand the first stop and type an end time 30 minutes later. Check the new arrival time at the next stop.
 3. **Try the reverse.** Open Preview and drag the second stop above the first. Compare the route and return time, then press **Play day**.
 4. **Keep the better plan.** Use **Undo** to restore the original order or keep your change. Swipe to Day 2 when you're ready.
 
 ## What works today
 
-**Start anywhere.** Pick a region on the welcome screen, choose a city on the globe or type its name. Open the current trip to jump straight back to Plan. Select the Roam logo or **Change trip** in the trip menu to return to the globe.
+**Start anywhere.** Drag the rotating globe, select a city label or type its name. Use the arrow keys when the globe has focus. The globe stays still when reduced motion is enabled. Select the Roam logo or **Change trip** in the trip menu to return to the globe.
 
-Detailed street discovery and the venue catalogue focus on Melbourne. The bundled satellite overview covers Victoria. You can search cities worldwide and add custom stops and stays elsewhere.
+**Explore a city.** Try Singapore, Hong Kong, Tokyo or London. Pan the street map to see nearby venues. Zoom in for cafés, shops and smaller sights. Select a pin to check the place, save it or add it to a day. The globe appears only on the welcome screen.
 
 ## Plan a day
 
@@ -47,7 +67,7 @@ Detailed street discovery and the venue catalogue focus on Melbourne. The bundle
 
 **How playback works**
 
-The clock follows the itinerary. Visits and waiting share ten seconds of screen time. Each walk adds three seconds, a drive adds 4.5 seconds and a train, bus or tram adds five seconds. The map darkens around local sunset. Winter dates have a subtle snowfall effect on the date strip.
+The clock follows the itinerary. Visits and waiting share ten seconds of screen time. Each walk adds three seconds, a drive adds 4.5 seconds and a train, bus or tram adds five seconds. The map darkens around local sunset. Snow dots follow the selected day and a city-specific month list. Singapore and Hong Kong stay clear year-round. Melbourne retains its June–August winter theme for trips to the Victorian snowfields. These effects are decorative. They do not predict weather.
 
 For covered Melbourne routes, Roam renders the overview, travel legs and arrival views in day and night colours before playback. It blends the views during each camera move and releases the temporary images when playback ends. If a street route needs online tiles or a full set of views cannot be prepared, the route stays in frame while the traveller moves. Reduced motion also keeps the camera still.
 
@@ -77,20 +97,23 @@ Roam uses plain JavaScript, HTML and CSS with Leaflet for interactive maps. Pyth
 
 | File | Responsibility |
 | --- | --- |
-| [welcome.js](dist/welcome.js) | Regional globe, city suggestions and local trip switching |
+| [welcome.js](dist/welcome.js) | Rotating globe, city suggestions and local trip switching |
 | [app.js](dist/app.js) | Trip state, discovery, time estimates and map controls |
 | [dates.js](dist/dates.js) | Draggable date strips shared by Plan and Preview |
-| [preview.js](dist/preview.js) and [sky.js](dist/sky.js) | Playback clock, camera, animated transport and seasonal lighting |
+| [preview.js](dist/preview.js) and [sky.js](dist/sky.js) | Playback clock, synchronised route and rider, camera and seasonal lighting |
 | [planner.js](dist/planner.js) | Day strip, itinerary editor, board map and photo carousel |
 | [roam.js](dist/roam.js) and [roam.css](dist/roam.css) | Navigation, drawers, hover cards, reordering, undo and redo |
+| [world.js](dist/world.js) | Global vector tiles and zoom-dependent styling for the street map |
 | [streets.js](dist/streets.js) and [pins.js](dist/pins.js) | Street rendering, preview preparation, marker density and label spacing |
 | [bundle.py](scripts/bundle.py) | Static page and compressed overview data |
 
 ## Map coverage and limitations
 
 - Melbourne uses locally served street geometry and place files derived from [Geofabrik's Victoria extract](https://download.geofabrik.de/australia-oceania/australia/victoria.html) dated 28 December 2026. The 110,262 mapped records include amenities and transit stops, 7,036 restaurant and takeaway entries and 3,124 café entries. Some records can describe the same business.
-- Wide views mix curated landmarks with a geographically distributed sample of named venues across categories. Ranking uses venue type and available listing information as signals. Live popularity data is unavailable. Zoom in for smaller places. Colour-coded filters group food and drink, attractions, events and other venues. Overview and neighbourhood files draw fewer features at wide zooms. Street zoom uses full detail, with smaller cells in dense areas. The two map views share a bounded in-memory cache of geometry. Place requests bypass persistent caching. Search depends on the names and addresses recorded in the extract.
-- Global city lookup uses a local GeoNames file. Wider views and areas outside local coverage use online OpenStreetMap tiles. Neighbourhood label spacing is adjustable only on the locally rendered map. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when hosting. The globe and Victorian satellite overview use bundled imagery. Imagery dates vary.
+- Wide views mix curated landmarks with a geographically distributed sample of named venues across categories. Ranking uses venue type and available listing information as signals. Live popularity data is unavailable. Zoom in for smaller places. Colour-coded filters group food and drink, attractions, events and other venues. Overview and neighbourhood files draw fewer features at wide zooms. Street zoom uses full detail, with smaller cells in dense areas. The two map views share a bounded in-memory cache of geometry. Melbourne place requests bypass persistent caching. Search depends on the names and addresses recorded in the extract.
+- Global city lookup uses a local GeoNames file. Global street views use [OpenFreeMap](https://openfreemap.org/) vector data and the [OpenMapTiles schema](https://openmaptiles.org/schema/). Roam reads the current tile template at runtime and draws a simplified street map. Zoom in for paths, buildings and street names. The free service has no guaranteed uptime. Standard OpenStreetMap tiles serve as a fallback when vector requests fail. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when hosting. The welcome globe uses a bundled Earth texture.
+- Both Explore and Plan decode named points of interest from the global vector tiles. Wide views sample visible areas. Zoom in to see more local records. The app shares recent tiles in memory between the two maps and respects browser HTTP caching. No venue database or paid key is required. If only the fallback street layer is available, new venue pins may be unavailable.
+- Global listings can show a nearby road, category, local name, directions and travel estimates. A nearby road is approximate. Event venues do not imply a confirmed event. The optional photo shelf queries English Wikipedia by city centre and includes only images that load. Open a photo card’s details for its source and licence. Coverage, admission prices and photos vary by city.
 - Listings are snapshots. Check venue hours, event dates and prices before visiting. Travel times, costs and locations are estimates. Route lines show stop order and do not provide turn-by-turn directions.
 
 ## Refresh Melbourne data
@@ -112,4 +135,4 @@ The verifier checks gzip decoding, place IDs, category counts and cell boundarie
 
 ## Credits
 
-Melbourne geometry and places © OpenStreetMap contributors, distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). GeoNames city data is adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits](dist/credits.html) for photography, globe and satellite sources, and [vendor](dist/vendor/) for Leaflet and Lucide assets.
+Melbourne geometry and places © OpenStreetMap contributors, distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). GeoNames city data is adapted under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits](dist/credits.html) for photography and globe sources, and [vendor](dist/vendor/) for Leaflet and Lucide assets.

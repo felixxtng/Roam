@@ -44,10 +44,10 @@ body:not([data-view=board]) .brand{background:#fffffff0;border-radius:36px;box-s
 .quick{background:#ebf2ed;border-radius:25px;color:#194f41;padding:5px 12px;font-weight:600;margin:0 5px 8px;font-size:12px}
 .view{height:100dvh}
 #explore .map-top{top:auto;bottom:47px;right:22px;flex-direction:row-reverse;gap:8px}
-.map-top:not(.expanded) :is(#mapType,#globeBtn){display:none}
+
 #explore .map-right{top:auto;bottom:101px;right:22px;gap:6px}
 .map-control,.map-pill{border-radius:28px;height:42px;min-width:42px;display:grid;place-content:center;padding:0 13px}
-#layers,#localBtn{padding:0}
+#localBtn{padding:0}
 .discovery{top:88px;left:22px;bottom:auto;right:auto;width:min(362px,39vw);max-height:calc(100dvh - 116px);border-radius:25px;padding:6px;animation:lift .28s var(--ease)}
 .discovery.compact{border-radius:34px;width:min(344px,38vw)}
 .discovery.compact :is(.discover-controls,.activity-list),.filtering :is(.discoverBar,.activity-list){display:none}
@@ -335,9 +335,9 @@ body[data-view=board] .savedPlace .activity-card{touch-action:none}
 .nightSurface{opacity:0;pointer-events:none}
 #weather,#localTime{display:none}
 body[data-view=preview] #map .nightSurface{opacity:var(--night,0);transition:opacity .48s ease-out}
-body[data-view=preview] #map .contextMap{filter:brightness(calc(1.04 - var(--night,0)*.73)) saturate(.48) contrast(calc(1 + var(--night,0)*.23));transition:filter .55s linear}
+body[data-view=preview] #map :is(.contextMap,.worldStreets){filter:brightness(calc(1.04 - var(--night,0)*.73)) saturate(.48) contrast(calc(1 + var(--night,0)*.23));transition:filter .55s linear}
 body[data-view=preview] #map .leaflet-image-layer{filter:brightness(calc(1 - var(--night,0)*.57));transition:filter .55s linear}
-body[data-view=preview] #map .leaflet-overlay-pane path{stroke:color-mix(in srgb,#155748,#82edca calc(100% * var(--night,0)));transition:stroke .6s}
+body[data-view=preview] #map .leaflet-overlay-pane path:not(.routeOutline){stroke:color-mix(in srgb,#155748,#82edca calc(100% * var(--night,0)));transition:stroke .6s}
 body[data-view=preview] #weather{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 #weather:before,#weather:after{content:"";position:absolute;inset:0;pointer-events:none;transition:opacity .48s ease-out}
 #weather:before{opacity:var(--dusk,0);background:linear-gradient(150deg,#ffac585e,#ff986414 55%,#ab558447)}
@@ -497,42 +497,54 @@ body.welcoming{overflow:hidden}
 .wordmark{display:flex;align-items:center;font-size:36px;font-weight:800;letter-spacing:-2.5px}
 .wordmark span{color:#85ab8c}
 .wordmark i{width:31px;height:31px;border:2px solid;border-radius:50%;margin-right:8px;box-shadow:inset 0 0 0 4px #f8f9f5,inset 0 0 0 6px #113e35}
-#welcome #resumeTrip{border:1px solid #154b3b36;padding:13px 20px;border-radius:30px;font-weight:600;background:#ffffff80}
 .startGrid{min-height:calc(100dvh - 108px);padding:24px 0 9vh}
 .intro{width:44%;position:relative;z-index:2}
 .intro p{font-size:12px;letter-spacing:2.6px;text-transform:uppercase;font-weight:650;color:#52766a}
-#welcome h1{font:400 clamp(70px,8.6vw,143px)/.93 Georgia,serif;letter-spacing:-.067em;margin:24px 0 38px;color:#103d32}
-#welcome em{display:block;color:#25755d}
+#welcome h1{font:400 clamp(57px,7.5vw,127px)/.93 Georgia,serif;letter-spacing:-.067em;margin:24px 0 38px;color:#103d32}
 #cityForm{display:flex;align-items:center;gap:14px;background:white;border-radius:42px;box-shadow:0 9px 34px #114d3814,0 0 0 1px #14534212;position:relative;padding:9px 9px 9px 23px;z-index:2}
-#cityForm:focus-within{outline:2px solid #3c795e}
+#cityForm:focus-within{outline:1px solid #3c795e88}
 #cityForm input{font-size:17px;border:0;outline:none;padding:0;min-width:0;flex:1;box-shadow:none;color:#18382e;background:none}
-#welcome #cityForm>button{display:grid;place-items:center;width:50px;height:50px;background:#145643;color:white;font-size:26px;border-radius:50%}
+#welcome #cityForm>button{display:grid;place-items:center;padding:0;width:50px;height:50px;background:#145643;color:white;font-size:26px;border-radius:50%}
 #cityMatches{position:absolute;top:calc(100% + 9px);left:0;right:0;background:white;box-shadow:0 18px 40px #193d3021;padding:11px;border-radius:20px;max-height:29vh;overflow:auto}
 #welcome #cityMatches button{display:block;width:100%;text-align:left;padding:11px;border-radius:12px}
-#areas,#areaCities{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-#welcome #areas button{font-size:13px;border-radius:25px;border:1px solid #143f322b;padding:9px 10px}
-#welcome #areas [aria-pressed=true],#welcome #areas button:hover,#welcome #resumeTrip:hover,#welcome #cityMatches button:hover{background:#deeee5}
-#areaCities{min-height:27px;margin-top:15px}
-#welcome #areaCities button{font-size:14px;color:#18644c;text-decoration:underline;text-underline-offset:4px;padding:4px}
 #planet{position:relative;border-radius:50%;width:min(50%,73vh);aspect-ratio:1;margin-right:1%;background:#17374a;box-shadow:0 3vw 5vw -2vw #184c4b68,0 0 65px #abcfd970}
 #planetImage{width:100%;height:100%;display:block;border-radius:50%}
 #planet:before{content:"";border-radius:50%;inset:-5%;position:absolute;border:1px solid #164b421d;pointer-events:none}
 #planet:after{content:"";border-radius:50%;inset:0;position:absolute;box-shadow:inset 2px 3px 16px 1px #ceeafb99,inset -18px -17px 40px #0b192944;pointer-events:none}
-#welcome #cityPins button{position:absolute;transform:translate(-17px,-50%);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;border-radius:25px;padding:10px 15px 10px 12px;background:#fffffff5;box-shadow:0 4px 16px #0329363d;white-space:nowrap;z-index:1;transition:scale .25s}
-#welcome #cityPins button.west{transform:translate(calc(-100% + 17px),-50%);flex-direction:row-reverse}
-#cityPins button:before{content:"";width:10px;height:10px;border-radius:50%;background:#19715b;box-shadow:0 0 0 3px #19715b1a}
-#welcome #cityPins button:hover{scale:1.07}
 @media(max-width:800px){
  #welcome header{height:78px}.wordmark{font-size:27px}.wordmark i{width:26px;height:26px}
- #welcome #resumeTrip{padding:10px;font-size:12px;max-width:57%}
  .startGrid{flex-direction:column;justify-content:center;gap:28px;padding:4vh 0 7vh;min-height:calc(100dvh - 78px)}
  .intro{width:100%;max-width:530px}
- #welcome h1{font-size:clamp(43px,11.5vw,73px);margin:16px 0 25px}
- #welcome em{display:inline}
+ #welcome h1{font-size:clamp(43px,13vw,73px);margin:16px 0 25px}
  #planet{width:min(80%,42vh);margin:0}
- #welcome #cityPins button{font-size:12px;padding:8px 10px}
- #welcome #areas button{font-size:12px;padding:7px 10px}
- #areaCities:empty{display:none}
  #cityForm{padding:6px 6px 6px 17px}
  #welcome #cityForm>button{width:44px;height:44px}
 }
+#map .routeSurface{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#map .routeSurface path{stroke-width:4}
+#map .routeSurface .routeOutline{stroke:#ffffffc0;stroke-width:6;opacity:calc(.9 - .7 * var(--night,0))}
+.routePlan{stroke-dasharray:6 8}
+.playing .routePlan{opacity:.62}
+#map .traveller{position:absolute;left:0;top:0;z-index:10000;width:40px;height:40px;will-change:transform}
+
+#planet{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#planet.spinning,#planet.spinning button{cursor:grabbing}
+#planetImage{pointer-events:none}
+#planet:after{background:radial-gradient(circle at 35% 30%,transparent 41%,#041c372b 80%,#00122866)}
+#cityPins{position:absolute;inset:0;overflow:hidden;border-radius:50%;z-index:2}
+#welcome #cityPins button{position:absolute;top:50%;left:50%;opacity:0;pointer-events:none;padding:4px 8px 6px;display:flex;align-items:center;flex-direction:column;gap:4px;background:none;white-space:nowrap;font-size:clamp(13px,1.15vw,17px);font-weight:650;letter-spacing:.01em;color:white;text-shadow:0 1px 3px #06121f,0 0 5px #051a2a,0 1px 12px #001c33;transition:none;border:0;transform-origin:50% 8px}
+#cityPins button:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff38,0 2px 5px #17384aaa;transition:box-shadow .22s}
+#cityPins button:is(:hover,:focus-visible):before{box-shadow:0 0 0 7px #ffffff52,0 0 14px #fff}
+#cityForm>button svg{display:block}
+
+#tripMenu .trip-dates{display:flex;margin-top:12px}
+#tripMenu #dateButton{width:100%;justify-content:space-between}
+#tripMenu #originButton{display:grid;place-items:center;flex:none}
+#tripMenu #originButton[hidden],#stays:empty{display:none}
+#originButton svg{width:17px;height:17px}
+#tripMenu .discovery-head{padding-bottom:14px}
+
+#studio #shelf.emptyBelt>button{font-size:14px;color:#41675c}
+.emptyBelt #strip{display:none}
+#studio #strip article div img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.venueContext{font-size:14px;color:#536960;margin:6px 0 12px}

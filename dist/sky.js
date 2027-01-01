@@ -31,8 +31,28 @@ function solarDay(date,p){
  const sunset=Math.abs(threshold)<=1?Math.round(noon+Math.acos(threshold)*4/rad):null;
  return {sunset,altitude:min=>Math.asin(Math.min(1,Math.max(-1,a+b*c((min-noon)*rad/4))))/rad}
 }
+// Decorative seasonal windows, not live weather. Unknown locations stay clear.
+// Match geographically so city aliases, translations and local stays work too.
+const snowAreas=[
+ // Centre latitude, longitude, radius (km), local months
+ [43.06,141.35,55,[11,12,1,2,3,4]], [35.68,139.69,42,[1,2]],
+ [37.57,126.98,55,[12,1,2]], [39.90,116.4,65,[12,1,2]],
+ [47.92,106.92,60,[10,11,12,1,2,3,4]], [41.01,28.97,40,[1,2]],
+ [51.51,-.13,50,[1,2]], [48.86,2.35,45,[1,2]], [52.52,13.4,55,[12,1,2]],
+ [59.33,18.06,60,[11,12,1,2,3]], [60.17,24.94,60,[11,12,1,2,3]],
+ [59.91,10.75,55,[11,12,1,2,3]], [64.15,-21.94,60,[11,12,1,2,3,4]],
+ [40.71,-74,65,[12,1,2,3]], [42.36,-71.06,65,[12,1,2,3]],
+ [41.88,-87.63,70,[11,12,1,2,3]], [43.65,-79.38,65,[11,12,1,2,3]],
+ [49.28,-123.12,40,[12,1,2]], [47.61,-122.33,35,[12,1,2]],
+ [61.22,-149.90,75,[10,11,12,1,2,3,4]],
+ // Keep the original Melbourne winter theme for trips to Victoria's snowfields.
+ [-37.81,144.96,50,[6,7,8]], [-37.15,146.45,26,[6,7,8,9]],
+ [-36.86,147.28,24,[6,7,8,9]], [-37.5,145.88,10,[6,7,8]]
+];
 function winterScene(date,p){
- return Math.abs(p.lat)>=23.44&&season(date,p.lat)==="Winter"
+ if(!p||Math.abs(p.lat)<25)return false;
+ const month=Number(date.slice(5,7));
+ return snowAreas.some(([lat,lon,radius,months])=>months.includes(month)&&Math.abs(lat-p.lat)<1&&dist(p,{lat,lon})<=radius)
 }
 const Sky=(()=>{
  const host=$("explore"),mapEl=$("map");

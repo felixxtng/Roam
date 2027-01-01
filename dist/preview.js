@@ -1,3 +1,51 @@
+// Project the planned route once. On each camera or clock frame the dashed
+// route, travelled portion and rider share one subpixel screen projection.
+function previewRoute(stops){
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.classList.add("routeSurface");svg.setAttribute("aria-hidden","true");
+ const add=cls=>{
+   const path=document.createElementNS(svg.namespaceURI,"path");
+   path.setAttribute("class",cls);svg.append(path);return path
+ };
+ const outline=add("routeOutline"),plan=add("routePlan"),done=add("routeDone");
+ leaf.getPane("overlayPane").append(svg);
+ const holder=L.DomUtil.create("div","traveller",leaf.getPane("markerPane"));
+ const badge=L.DomUtil.create("div","rider",holder);
+ const positions=stops.map(p=>leaf.project([p.lat,p.lon],0));
+ let index=-1,progress=null,show=false,points=[],prefix=[];
+ function progressFrame(){
+   if(index<0||!points.length){holder.hidden=true;done.removeAttribute("d");return}
+   const end=points[index],start=points[index-1];
+   const moving=progress!=null&&start;
+   const head=moving?start.add(end.subtract(start).multiplyBy(progress)):end;
+   const segment=moving?prefix[index-1]+"L"+head.x+","+head.y:prefix[index];
+   done.setAttribute("d",segment);
+   holder.hidden=!show;
+   holder.style.transform="translate3d("+(head.x-20)+"px,"+(head.y-20)+"px,0)"
+ }
+ function redraw(){
+   const scale=leaf.getZoomScale(leaf.getZoom(),0),origin=leaf.getPixelOrigin();
+   points=positions.map(p=>p.multiplyBy(scale).subtract(origin));
+   let path="";
+   prefix=points.map(({x,y},i)=>path+=(i?"L":"M")+x+","+y);
+   outline.setAttribute("d",path);plan.setAttribute("d",path);
+   progressFrame()
+ }
+ leaf.on("zoom viewreset moveend resize",redraw);
+ redraw();
+ return {
+   badge,
+   seek(i,f,visible){
+     index=i;progress=f;show=visible;progressFrame()
+   },
+   reset(){
+     index=-1;progress=null;holder.hidden=true;badge.replaceChildren();
+     svg.classList.remove("playing");done.removeAttribute("d")
+   },
+   start(){svg.classList.add("playing");redraw()},
+   remove(){leaf.off("zoom viewreset moveend resize",redraw);holder.remove();svg.remove()}
+ }
+}
 // Map playback time to local itinerary time. The transport affects screen
 // duration, never arrival times or the actual number of travel minutes.
 const travelMs={walk:3000,car:4500,train:5000,tram:5000,bus:5000};
@@ -47,7 +95,7 @@ const PreviewUI=(()=>{
  const legInfo=document.createElement("span"),meter=document.createElement("i");
  legInfo.className="legInfo";legInfo.title="Estimated straight-line distance";meter.className="dayMeter";
  clockBox.append(legInfo,meter);
- let marker,trace,editor;
+ let editor;
  const previewDates=createDateStrip(rail,{preview:true,choose:switchDay});
  const distance=p=>p.km==null?"":p.km===0&&p.travel?"<50 m":p.km<1?Math.round(p.km*1000)+" m":p.km+" km";
  const summary=rows=>{
@@ -143,7 +191,7 @@ const PreviewUI=(()=>{
    const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
    let active=automatic,approaching=false,arrivalZoom=16.5,approachMs=0;
    function move(point,z,ms){
-     if(!active||globeMode||still)return;
+     if(!active||still)return;
      const pad=padding();
      pad.bottom=Math.max(pad.bottom,innerWidth<=700?122:60);
      pad.top=Math.max(pad.top,innerWidth<=700?0:142);
@@ -161,8 +209,8 @@ const PreviewUI=(()=>{
      const space=L.point(Math.min(size.x-95,pad.left+pad.right+(mobile?64:158)),
        Math.min(size.y-85,Math.max(pad.top,mobile?0:142)+(mobile?122:60)+(mobile?54:112)));
      const fit=leaf.getBoundsZoom(bounds,false,space);
-     const zoom=Math.max(4,Math.min(mapKind==="street"?17.25:12,fit));
-     arrivalZoom=Math.min(mapKind==="street"?18:12.5,Math.max(zoom+1,Math.min(16.5,zoom+3.5)));
+     const zoom=Math.max(4,Math.min(17.25,fit));
+     arrivalZoom=Math.min(18,Math.max(zoom+1,Math.min(16.5,zoom+3.5)));
      const time=travelMs[p.mode]??5000;
      approachMs=Math.min(1050,time*.25);
      approaching=false;
@@ -194,9 +242,9 @@ const PreviewUI=(()=>{
  function stop(){
    preparation?.abort();preparation=null;
    camera?.release();camera=null;
-   marker?.remove();trace?.remove();marker=trace=null;
+   leafRoute?.reset();
    legInfo.textContent="";clockBox.classList.remove("running");
-   if(leafRoute)leafRoute.setStyle({opacity:1})
+
  }
  async function play(rows){
    const points=rows.filter(mapped);
@@ -208,9 +256,9 @@ const PreviewUI=(()=>{
      return
    }
    stop();showLeaf();fitPreview(points);
-   let automatic=mapKind!=="street";
+   let automatic=false;
    // Plan camera targets with exactly the same padding and zoom as playback.
-   if(mapKind==="street"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+   if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
      const frames=[{target:leaf.getCenter(),z:leaf.getZoom()}],scout=replayCamera(frames);
      rows.forEach((p,i)=>{
        const prev=rows[i-1];
@@ -233,14 +281,14 @@ const PreviewUI=(()=>{
    clockBox.classList.add("running");
    const total=rows.some(p=>p.km!=null)?distance({km:+rows.reduce((n,p)=>n+(p.km||0),0).toFixed(1)})+" total":"";
    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-   if(leafRoute)leafRoute.setStyle({opacity:.43});
-   trace=L.polyline([],{interactive:false,weight:4,opacity:.98}).addTo(leaf);
-   const badge=document.createElement("div");badge.className="rider";
-   marker=L.marker([points[0].lat,points[0].lon],{interactive:false,keyboard:false,zIndexOffset:9000,
-     icon:L.divIcon({className:"traveller",html:badge,iconSize:[40,40],iconAnchor:[20,20]})}).addTo(leaf);
+   const badge=leafRoute.badge;
+   const indices=[];
+   let last=-1;
+   for(const row of rows)indices.push(mapped(row)?++last:last);
+   leafRoute.start();
    const replay=buildReplay(rows);
    const started=performance.now();
-   const past=[];
+
    let previous="";
    function tick(now){
      const elapsed=Math.max(0,now-started),f=Math.min(1,elapsed/replay.duration);
@@ -254,9 +302,6 @@ const PreviewUI=(()=>{
        select(index,p);Pins.select(mapped(p)?p:null);
        if(moving){
          camera.leg(from,p);
-         past.length=0;
-         for(const q of rows.slice(0,index))if(mapped(q))past.push([q.lat,q.lon]);
-         marker.setOpacity(1);
          legInfo.textContent=modeName[p.mode]+" · "+distance(p)+" · "+timeText(p.travel).trim();
          badge.className="rider "+(from.lon>p.lon?"reverse":"");
          badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(icons[p.mode]||icons.car)+'</svg>';
@@ -264,22 +309,10 @@ const PreviewUI=(()=>{
          camera.stay(p);
          badge.innerHTML="";badge.style.translate="";badge.className="rider resting";
          legInfo.textContent=p.role==="Start"?total:p.role==="End"?"Arrived":p.title;
-         marker.setOpacity(mapped(p)?1:0);
-         if(mapped(p))marker.setLatLng([p.lat,p.lon]);
-         trace.setLatLngs(rows.slice(0,index+1).filter(mapped).map(q=>[q.lat,q.lon]))
        }
      }
-     if(moving){
-       camera.arrive(p,remaining);
-       const a=leaf.project([from.lat,from.lon]),b=leaf.project([p.lat,p.lon]);
-       const projected=a.add(b.subtract(a).multiplyBy(reduced?1:progress));
-       const pos=leaf.unproject(projected);
-       // Leaflet rounds markers to device-independent pixels. Carry the
-       // fractional part so even a short walking leg moves continuously.
-       badge.style.translate=(projected.x-Math.round(projected.x))+"px "+(projected.y-Math.round(projected.y))+"px";
-       marker.setLatLng(pos);
-       trace.setLatLngs([...past,pos])
-     }
+     if(moving)camera.arrive(p,remaining);
+     leafRoute.seek(indices[index],moving?(reduced?1:progress):null,mapped(p));
      if(f<1)playTimer=requestAnimationFrame(tick);
      else{
        stopPlay();

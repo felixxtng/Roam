@@ -111,11 +111,15 @@ renderBoard=function(){
      $("agenda").animate([{opacity:.4,transform:"translateX("+dir*13+"px)"},{opacity:1,transform:"none"}],{duration:240});
    $("agenda").dataset.day=d
  }
- ideas=allPlaces().filter(p=>p.season!=="winter"||season()==="Winter").sort((a,b)=>dist(base,a)-dist(base,b));
+ ideas=allPlaces().filter(p=>p.season!=="winter"||season(focusDate)==="Winter").sort((a,b)=>dist(base,a)-dist(base,b));
  let list=(savedOnly?state.saved:ideas).filter(p=>!items.some(i=>i.placeId===p.id));
- if(!savedOnly)list=list.filter(p=>data.some(a=>a.id===p.id&&a.photo));
+ if(!savedOnly)list=list.filter(p=>p.photo||p.img);
  if(!savedOnly)list.sort((a,b)=>Streets.placeRank(a)-Streets.placeRank(b))
- $("shelf").innerHTML=btn("For you","ideas",savedOnly?"":"activeTab")+btn("Saved · "+state.saved.length,"saved",savedOnly?"activeTab":"")+'<span>Drag to a day </span>'+btn("‹","left")+btn("›","right")+'<div id="strip">'+(list.map(p=>'<article data-place="'+esc(p.id)+'">'+btn((data.find(a=>a.id===p.id)?.photo?'<div style="background-image:url(photos/'+data.find(a=>a.id===p.id).photo+'.jpg)"></div>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.cat)+' · '+esc(priceLabel(p))+'</small>',"see"+esc(p.id))+btn("＋","put"+esc(p.id))+'</article>').join("")||btn("Explore places","map"))+'</div>';
+ $("shelf").innerHTML=btn("For you","ideas",savedOnly?"":"activeTab")+btn("Saved · "+state.saved.length,"saved",savedOnly?"activeTab":"")+'<span>Drag to a day </span>'+btn("‹","left")+btn("›","right")+'<div id="strip">'+(list.map(p=>'<article data-place="'+esc(p.id)+'">'+btn((p.img?'<div>'+photo(p)+'</div>':data.find(a=>a.id===p.id)?.photo?'<div style="background-image:url(photos/'+data.find(a=>a.id===p.id).photo+'.jpg)"></div>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.cat)+' · '+esc(priceLabel(p))+'</small>',"see"+esc(p.id))+btn("＋","put"+esc(p.id))+'</article>').join("")||btn("Explore places","map"))+'</div>';
+ if(!list.length&&!savedOnly){
+   $("shelf").classList.add("emptyBelt");
+   $("shelf").innerHTML=btn("Find places on map","map")+btn("Saved · "+state.saved.length,"saved")+'<div id="strip"></div>'
+ }else $("shelf").classList.remove("emptyBelt");
  if(!savedOnly&&list.length){
    const strip=$("strip"),cards=strip.innerHTML;
    const repeats=Math.ceil(7/list.length);
@@ -144,11 +148,12 @@ renderBoard=function(){
  mini.invalidateSize({animate:false});Streets.refresh(mini);if(!wide){centerGlassMap();mini.dragging.disable();mini.touchZoom.disable();mini.doubleClickZoom.disable();mini.scrollWheelZoom.disable()}else{mini.dragging.enable();mini.touchZoom.enable();mini.doubleClickZoom.enable();mini.scrollWheelZoom.enable()}
  pinsDay()
 };
-function expandDay(p){morphMap(()=>{wide=true;chosen=p;group="All";renderBoard();mini.setView(p?[p.lat,p.lon]:[base.lat,base.lon],p?Math.max(16,mini.getZoom()):base===state.dest?13:16,{animate:false})})}
+function expandDay(p){morphMap(()=>{wide=true;chosen=p;group="All";renderBoard();mini.setView(p?[p.lat,p.lon]:[base.lat,base.lon],p?Math.max(16,mini.getZoom()):base===state.dest?(isMel()?13:15):16,{animate:false})})}
 function pinsDay(){
- markers.clearLayers();const bounds=mini.getBounds();let used=[],z=mini.getZoom(),size=mini.getSize(),places=localPlaces(mini).filter(p=>bounds.contains([p.lat,p.lon])&&(p.season!=="winter"||season()==="Winter")&&(group==="All"?z<13||p.regional||Streets.placeRank(p)<=z:(group==="Saved"?isSaved(p.id):Pins.matches(p.cat,group))));
+ markers.clearLayers();const bounds=mini.getBounds();let used=[],z=mini.getZoom(),size=mini.getSize(),places=localPlaces(mini).filter(p=>bounds.contains([p.lat,p.lon])&&(p.season!=="winter"||season(focusDate)==="Winter")&&(group==="All"?z<13||p.regional||Streets.placeRank(p)<=z:(group==="Saved"?isSaved(p.id):Pins.matches(p.cat,group))));
  const center=mini.getCenter(),pivot={lat:center.lat,lon:center.lng};
- places.sort((a,b)=>Streets.placeRank(a)-Streets.placeRank(b)||dist(pivot,a)-dist(pivot,b));
+ const distances=new Map(places.map(p=>[p,dist(pivot,p)]));
+ places.sort((a,b)=>Streets.placeRank(a)-Streets.placeRank(b)||distances.get(a)-distances.get(b));
  let planned=dayPlan().filter(i=>(i.num||i.role==="End"&&i.id!==base.id)&&mapped(i));
  let route=routePoints().map(p=>[p.lat,p.lon]);if(route.length>1)L.polyline(route,{color:"#156657",dashArray:"5 8",weight:3}).addTo(markers);
  function nearLabel(q,pos){
@@ -184,7 +189,7 @@ function pinsDay(){
  }
  const stops=planned.filter(p=>p.num);
  $("stopBubble").innerHTML=wide?stops.map(p=>'<button data-act="jump'+p.num+'" title="'+esc(p.title)+'" aria-label="Stop '+p.num+' '+esc(p.title)+'"><b>'+p.num+'</b><span>'+esc(p.title)+'</span></button>').join(""):"";
- $("pop").innerHTML=!wide?"":chosen?'<div class="popupDay">'+btn("×","dismiss")+'<b>'+esc(chosen.name)+'</b><p>'+esc(chosen.tag)+' · '+esc(priceLabel(chosen))+'</p>'+btn(planned.some(i=>i.placeId===chosen.id)?"Added ✓":"＋ Add to day","put"+esc(chosen.id),"primary")+btn(isSaved(chosen.id)?"♥ Saved":"♡ Save","like"+esc(chosen.id))+btn("Details","detail"+esc(chosen.id))+'</div>':"";
+ $("pop").innerHTML=!wide?"":chosen?'<div class="popupDay">'+btn("×","dismiss")+'<b>'+esc(chosen.name)+'</b><p>'+esc(chosen.tag)+(chosen.price==null?'':' · '+esc(priceLabel(chosen)))+'</p>'+btn(planned.some(i=>i.placeId===chosen.id)?"Added ✓":"＋ Add to day","put"+esc(chosen.id),"primary")+btn(isSaved(chosen.id)?"♥ Saved":"♡ Save","like"+esc(chosen.id))+btn("Details","detail"+esc(chosen.id))+'</div>':"";
  $("atlas").dataset.count=places.length;
 }
 for(const el of [$("pop"),$("chips"),$("categories"),$("strip")]){
@@ -273,8 +278,9 @@ function centerGlassMap(){
    if(coords.length){mini.fitBounds(coords,{padding:[42,55],maxZoom:15,animate:false});return}
  }
  const offset=detailed?[0,0]:mobile?[0,panel.offsetHeight/2]:[panel.offsetWidth/2,0];
- const center=mini.unproject(mini.project([base.lat,base.lon],12).subtract(offset),12);
- mini.setView(center,12,{animate:false});
+ const level=isMel()?12:14;
+ const center=mini.unproject(mini.project([base.lat,base.lon],level).subtract(offset),level);
+ mini.setView(center,level,{animate:false});
 }
 new ResizeObserver(()=>{
  if(mini&&currentView==="board"){

@@ -137,7 +137,7 @@ const Pins=(()=>{
  }
  function layout(){
    frame=0;
-   if(!mapLoaded||currentView==="board"||globeMode)return;
+   if(!mapLoaded||currentView==="board")return;
    const z=zoom(),width=$("map").clientWidth,height=$("map").clientHeight;
    const descending=z<lastZoom;lastZoom=z;
    const places=[],taken=[],dots=[];
@@ -214,7 +214,7 @@ const Pins=(()=>{
    if(!mapLoaded||currentView!=="explore")return;
    focused="";
    const list=arr.map(p=>{
-     const i=landmarks.indexOf(p.id),rank=p.brand?(p.z===9?2:10):i<0?20+(Number(String(p.id).replace(/\D/g,"").slice(-3))||0)%60:i;
+     const i=landmarks.indexOf(p.id),rank=p.landmark?0:p.globalVenue&&p.highlight?5:p.brand?(p.z===9?2:10):i<0?20+(Number(String(p.id).replace(/\D/g,"").slice(-3))||0)%60:i;
      return {...p,key:"place-"+p.id,kind:"place",short:shortNames[p.id],saved:isSaved(p.id),rank,
        level:leaf.getZoom()<13?0:p.z?5:arr.length<=3?6.2:i<0?7.1+(rank%6)*.35:i<7?6.35+i*.12:7.25+(i-7)*.175, click:()=>showDetail(p.id)};
    });

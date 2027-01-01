@@ -89,7 +89,7 @@ const Streets=(()=>{
        if(avoid.some(r=>x>r.left-12&&x<r.right+12&&y>r.top-12&&y<r.bottom+12))continue;
        const group=Pins.color(p.cat);
        if(!bins.has(group))bins.set(group,[]);
-       const rank=p.id===selectedId?-2:isSaved(p.id)?-1:p.brand&&!p.centre?(p.z===9?0:2):p.photo?1:p.highlight?2:
+       const rank=p.id===selectedId?-2:isSaved(p.id)?-1:p.brand&&!p.centre?(p.z===9?0:2):p.landmark?0:p.photo||p.img?1:p.highlight?2:
          ["Sights","Culture","Nature","Events","City","Activities","Adventure","Wildlife","Coast"].includes(p.cat)?3:
          p.cat==="Essentials"?7:["Stays","Transport","Other"].includes(p.cat)?6:p.regional?5:4;
        bins.get(group).push({p,pt,rank})
@@ -341,6 +341,15 @@ const Streets=(()=>{
            s.rendered=rendered
          };
          const discover=async()=>{
+           if(!inMel(center.lng,center.lat)&&!(m===leaf&&currentView==="preview")){
+             const key="world|"+z+"|"+bounds.toBBoxString();
+             if(s.signature===key){update(s.rows);return}
+             s.signature=null;
+             const show=rows=>{if(current()){s.rows=rows;update(rows)}};
+             const rows=await WorldMap.nearby(m,bounds,current,show);
+             if(current()){s.signature=key;show(rows)}
+             return
+           }
            if(z<13&&inMel(center.lng,center.lat)&&!(m===leaf&&currentView==="preview")){
              const regional=await reader("regional.bin",ac.signal);
              if(!current())return;
@@ -495,8 +504,7 @@ const Streets=(()=>{
    }
    m.on("zoomanim",e=>{if(at)L.DomUtil.setTransform(canvas,m._latLngToNewLayerPoint(at,e.zoom,e.center),m.getZoomScale(e.zoom,level))});
    m.on("zoom moveend",()=>{position();if(m.getZoom()<11)canvas.hidden=true});
-   // Outside the detailed Melbourne extract, use standard public PNG map files.
-   const background=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"contextMap",maxZoom:20,maxNativeZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="credits.html">Sources</a>'});
+   const background=WorldMap.create();
    const sync=()=>{
      const b=m.getBounds();
      const local=m.getZoom()>=11&&inMel(b.getWest(),b.getNorth())&&inMel(b.getEast(),b.getSouth());

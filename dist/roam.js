@@ -14,8 +14,6 @@ one('[data-view="preview"].nav span').innerHTML=path;
 one('#openCart span').innerHTML=heart;
 $("undo").innerHTML=icon("m8 5-5 5 5 5M3 10h12a6 6 0 0 1 0 12");
 $("redo").innerHTML=icon("m16 5 5 5-5 5m5-5H9a6 6 0 0 0 0 12");
-$("layers").innerHTML=icon("m2 8 10-5 10 5-10 5ZM2 12l10 5 10-5M2 16l10 5 10-5");
-$("layers").onclick=()=>one('.map-top').classList.toggle("expanded");
 $("localBtn").title="Centre on destination";
 $("localBtn").innerHTML=svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>');
 $("lens").innerHTML=glass;
@@ -33,6 +31,8 @@ const extras=document.createElement("div");
 extras.className="tripExtras";
 trip.append(extras);
 extras.append($("addStay").parentElement,$("stays"),$("tripNotes"),$("customPlace"),$("exportTrip"));
+$("originButton").innerHTML=icon("M3 11l9-8 9 8v10h-6v-7H9v7H3z");
+$("tripNotes").placeholder="Trip notes…";
 $("tripNotes").setAttribute("aria-label","Trip notes");
 panel.prepend(one(".discover-controls .section-row"),$("categories"));
 const typeToggle=document.createElement("button");typeToggle.id="typeToggle";typeToggle.textContent="More categories ⌄";$("categories").after(typeToggle);typeToggle.onclick=()=>{const expanded=$("categories").classList.toggle("allTypes");typeToggle.textContent=expanded?"Fewer categories ⌃":"More categories ⌄"};
@@ -46,7 +46,7 @@ done.className="primary";done.textContent="Show places";panel.append(done);
 $("destinationButton").title="Change destination";
 window.updateTripChip=()=>{
  $("tripChip").innerHTML='<b>'+esc(state.dest.name)+'</b><span>'+fmt(state.start)+' – '+fmt(state.end)+'</span>'+down;
- $("seasonChip").innerHTML='<span>'+({Winter:"❄",Summer:"☀",Spring:"✿",Autumn:"◈"}[season()])+'</span>'+season();
+ $("seasonChip").innerHTML='<span>'+(winterScene(state.start,state.dest)?"❄":({Summer:"☀",Spring:"✿",Tropical:"☀",Monsoon:"☂","Inter-monsoon":"☂"}[season()]||"◈"))+'</span>'+season();
 };
 function tripOpen(on){
  trip.hidden=!on;$("tripChip").setAttribute("aria-expanded",String(on));
@@ -92,14 +92,13 @@ window.updateFilters=()=>{
 function media(p){
  return p.photo||p.img?'<div class="thumb">'+photo(p)+'</div>':''
 }
-const sub=p=>[p.branch,dist(origin(),p)+" km",p.price==null?"":priceLabel(p)].filter(Boolean).join(" · ");
+const sub=p=>[p.globalVenue?p.tag.split(" · ")[0]:p.branch,dist(origin(),p)+" km",p.price==null?"":priceLabel(p)].filter(Boolean).join(" · ");
 window.placeCard=p=>'<article class="activity-card" role="button" tabindex="0" data-place="'+esc(p.id)+'">'+media(p)+'<div class="activity-info"><h3>'+esc(p.name)+'</h3><p>'+esc(sub(p))+'</p></div><button class="save-icon '+(isSaved(p.id)?"is-saved":"")+'" aria-label="'+(isSaved(p.id)?"Unsave":"Save")+'" data-save="'+esc(p.id)+'">'+heart+'</button></article>';
 let sourceRect;
 document.addEventListener("click",e=>{
  const node=e.target.closest(".activity-card,.geo-pin,#peek,.savedPlace,#strip article");
  sourceRect=node?.getBoundingClientRect();
  if(!e.target.closest("#tripChip,#tripMenu"))tripOpen(false);
- if(!e.target.closest(".map-top"))one(".map-top").classList.remove("expanded");
  if(!e.target.closest("#collection,#openCart")&&!drag)drawer.hidden=true;
 },true);
 window.presentPlace=p=>{
@@ -108,10 +107,24 @@ window.presentPlace=p=>{
  $("overlay").classList.add("venue");
  const image=modalEl.querySelector(".thumb");
  if(!p.img&&!p.photo)image.remove();else image.innerHTML=photo(p);
+ if(p.globalVenue){
+   const links=modalEl.querySelectorAll(".source-link");
+   const last=links[links.length-1];
+   last.href=p.credit||p.source;
+   last.textContent=p.credit?"Photo & licence":"OpenStreetMap";
+   links[0].textContent=p.credit?"Wikipedia":"Find on Google Maps";
+   const facts=modalEl.querySelector(".detail-data");
+   for(const el of facts.children)if(el.textContent.includes("unknown"))el.hidden=true;
+   const tag=document.createElement("p");
+   tag.className="venueContext";tag.textContent=p.tag;
+   facts.before(tag);
+   modalEl.querySelector(".detail-data + p")?.remove();
+   modalEl.querySelector(".routes-info").textContent="Travel time is an estimate from "+origin().name+". Check current prices and hours before you go.";
+ }
  const more=document.createElement("details");
  more.innerHTML="<summary>About & directions</summary>";
  const info=modalEl.querySelector(".detail-data");
- more.append(...modalEl.querySelectorAll("p,.routes-info"));
+ more.append(...modalEl.querySelectorAll("p:not(.venueContext),.routes-info"));
  info.after(more);
  if(sourceRect&&!reducedMotion.matches){
    const r=modalEl.getBoundingClientRect();
