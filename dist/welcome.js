@@ -126,14 +126,33 @@
    }
  }
  const planet=$("planet"),draw=sphere($("planetImage")),motion=matchMedia("(prefers-reduced-motion: reduce)");
- const stars=document.createElement("div");
- stars.className="starlight";stars.setAttribute("aria-hidden","true");
- stars.style.boxShadow=Array.from({length:310},(_,i)=>Math.random()*100+"vw "+Math.random()*100+"vh "+(i%3)+"px "+(i%9===0?".6":"0")+"px rgba(200,233,255,"+(.23+Math.random()*.6)+")").join(",");
- screen.prepend(stars);
  const destinations=["Melbourne","Singapore","Tokyo","London","Paris","New York City","Sydney","Cape Town","Dubai","Rio de Janeiro","San Francisco","Vancouver","Honolulu","Auckland","Seoul","Bangkok","Mexico City","Cairo","Rome","Istanbul","Lisbon","Marrakesh","Nairobi","Mumbai","Beijing","Hong Kong","Taipei","Perth","Brisbane","Denpasar","Manila","Kathmandu","Osaka","Reykjavík","Buenos Aires","Lima","Santiago","Cancún","Toronto","Chicago","Los Angeles","Miami","Madrid","Berlin","Stockholm","Athens","Casablanca","Dakar","Accra","Zanzibar","Muscat","Delhi","Ulaanbaatar","Jakarta","Hanoi","Helsinki","Boston","Bogotá","Las Vegas","Suva","Anchorage","Seattle","Oslo","Papeete","Apia","Guam","Sapporo"];
  let lat=-5,lon=120,velocity=0,tiltVelocity=0,drag=null,hover=null,last=0,frame=0,pausedUntil=0;
  const touches=new Map();
  let zoom=1,targetZoom=1,pinch=0;
+ let flight=null,suggestion=null;
+ function resetSuggestion(){
+   flight=null;suggestion=null;
+   $("suggestion").textContent="";
+   for(const p of pins)p.el.classList.remove("suggested")
+ }
+ $("surprise").onclick=async()=>{
+   await ready;
+   clear();
+   const options=pins.filter(p=>p.d!==suggestion&&Math.abs((p.d.lon-lon+540)%360-180)>47);
+   const pick=options[Math.floor(Math.random()*options.length)]||pins[0];
+   if(!pick)return;
+   resetSuggestion();
+   suggestion=pick.d;
+   input.value=suggestion.name;
+   $("suggestion").textContent=suggestion.name+", "+suggestion.country;
+   pick.el.classList.add("suggested");
+   pins.splice(pins.indexOf(pick),1);pins.unshift(pick);
+   velocity=tiltVelocity=0;targetZoom=1;
+   flight={start:performance.now(),lat,lon,delta:(suggestion.lon-lon+540)%360-180};
+   pausedUntil=flight.start+7500;
+   invalidate()
+ };
  function magnify(factor){
    targetZoom=clamp(targetZoom*factor,.65,2.35);
    invalidate()
@@ -160,7 +179,7 @@
      el.onpointerleave=()=>{if(hover===el)hover=null};
      el.tabIndex=-1;el.setAttribute("aria-hidden","true");
      const a=deg(d.lat);
-     pins.push({el,s:Math.sin(a),c:Math.cos(a),b:deg(d.lon),opacity:0,shown:false});
+     pins.push({el,d,s:Math.sin(a),c:Math.cos(a),b:deg(d.lon),opacity:0,shown:false});
      $("cityPins").append(el)
    }
    invalidate()
@@ -195,7 +214,13 @@
    frame=0;
    if(!screen.open||document.hidden)return;
    const dt=Math.min(.055,Math.max(.001,(now-(last||now-16))/1000));last=now;
-   if(!drag&&!motion.matches){
+   if(flight){
+     const t=motion.matches?1:clamp((now-flight.start)/1150,0,1);
+     const ease=t*t*(3-2*t);
+     lat=flight.lat+(suggestion.lat-flight.lat)*ease;
+     lon=flight.lon+flight.delta*ease;
+     if(t===1)flight=null
+   }else if(!drag&&!motion.matches){
      const idle=now>pausedUntil&&!hover&&!$("cityPins").contains(document.activeElement)?1.7:0;
      const damping=Math.exp(-dt*(Math.abs(velocity)>6?1.12:2.6));
      velocity=idle+(velocity-idle)*damping;tiltVelocity*=Math.exp(-dt*3);
@@ -208,12 +233,13 @@
      planet.style.scale=zoom
    }
    lon=(lon+540)%360-180;
-   draw(deg(lat),deg(lon),!!drag||Math.abs(tiltVelocity)>0);
+   draw(deg(lat),deg(lon),!!flight||!!drag||Math.abs(tiltVelocity)>0);
    labels(deg(lat),deg(lon),motion.matches?1:dt);
    if(!motion.matches)invalidate()
  }
  planet.onpointerdown=e=>{
    if(e.button!==0||touches.size>=2)return;
+   flight=null;
    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(touches.size===2){
      planet.setPointerCapture(e.pointerId);
@@ -255,7 +281,7 @@
    }
    const move={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];
    if(!move)return;
-   e.preventDefault();lon+=move[0];lat=clamp(lat+move[1],-82,82);pausedUntil=performance.now()+1700;invalidate()
+   e.preventDefault();flight=null;lon+=move[0];lat=clamp(lat+move[1],-82,82);pausedUntil=performance.now()+1700;invalidate()
  };
  new ResizeObserver(()=>{width=planet.clientWidth;invalidate()}).observe(planet);
  motion.addEventListener("change",invalidate);document.addEventListener("visibilitychange",invalidate);
@@ -289,12 +315,12 @@
    if(!list.length)matches.textContent="No matching city. Try a nearby city.";
    for(const d of list)matches.append(button(d.name+" · "+d.country,()=>enter(d)))
  }
- input.oninput=()=>search();input.onfocus=()=>search();
- $("cityForm").onsubmit=e=>{e.preventDefault();search(true)};
+ input.oninput=()=>{resetSuggestion();search()};input.onfocus=()=>search();
+ $("cityForm").onsubmit=e=>{e.preventDefault();if(suggestion&&input.value===suggestion.name)enter(suggestion);else search(true)};
  screen.onclick=e=>{if(!e.target.closest("#cityForm"))clear()};
  screen.onkeydown=e=>{e.stopPropagation();if(e.key==="Escape"&&!matches.hidden){e.preventDefault();clear()}};
  function welcome(){
-   stopPlay();input.value="";clear();
+   stopPlay();input.value="";clear();resetSuggestion();
    document.body.classList.add("welcoming");screen.showModal();
    touches.clear();pinch=0;zoom=targetZoom=1;planet.style.scale=1;velocity=tiltVelocity=0;planet.classList.remove("spinning");width=planet.clientWidth;last=0;hover=null;drag=null;invalidate()
  }

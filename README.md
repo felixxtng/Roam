@@ -2,7 +2,7 @@
 
 **Turn a map full of saved places into a day that fits.**
 
-![Welcome to Roam with an interactive Earth against a starry sky](docs/roam-welcome.jpg)
+[![Welcome to Roam with a sunlit globe, city search and Surprise me on a warm white background](docs/roam-welcome.jpg)](docs/roam-discover.mp4)
 
 [See Roam in action](#roam-in-action) · [Try the demo](#a-60-second-demo) · [Run locally](#run-locally) · [How it works](#how-it-works) · [Data and coverage](#map-coverage-and-limitations)
 
@@ -24,6 +24,14 @@ Roam is a browser-based travel planner that lets you answer that question while 
 
 ## Roam in action
 
+### Pick a destination
+
+Spin the globe, tap a city or try **Surprise me**. The globe turns to a suggested city and leaves the choice with you. In this recording, Roam suggests Mexico City and we search for Melbourne instead.
+
+[![The globe rotates to a suggested destination](docs/globe.webp)](docs/roam-discover.mp4)
+
+[Watch the full destination search · 10 seconds, MP4](docs/roam-discover.mp4)
+
 ### Explore Singapore
 
 Open the nearby list to compare the National Gallery, Merlion Park and Gardens by the Bay. Tap a heart to keep an idea for later, or zoom in to see cafés and shops along a street.
@@ -32,9 +40,20 @@ Open the nearby list to compare the National Gallery, Merlion Park and Gardens b
 
 ### Plan a morning in Melbourne
 
+Can you visit two beaches and get back to campus by noon? Add Brighton Beach and St Kilda Beach to a 09:00 departure from Monash. **Play day** follows the trip out and back. With an hour at each beach, the estimated return is 12:11.
+
+[![Adding two beach stops from For you and opening the day preview](docs/planning.webp)](docs/roam-day.mp4)
+
+[Watch the full planning and route playback · 37 seconds, MP4](docs/roam-day.mp4)
+
+<details>
+<summary>Compare a shorter morning near campus</summary>
+
 A 09:00 start at Monash leaves time for breakfast at Wholefoods and an hour at Jells Park. Drag a stop to change the order and Roam updates the route and return time.
 
 ![Melbourne day planner with a return to campus at 11:16 and photo suggestions below](docs/roam-plan.jpg)
+
+</details>
 
 ### Preview the day after dark
 
@@ -53,7 +72,7 @@ Press **Play day** to follow each leg, or drag the clock to see the map change a
 
 ## What works today
 
-**Start anywhere.** Swipe the globe and let it coast, then select a city label or type a destination. Pinch or scroll to zoom. With the globe focused, use the arrow keys to rotate, + and − to zoom and 0 to reset the zoom. Reduced motion disables automatic rotation and momentum. Select the Roam logo or **Change trip** in the trip menu to return to the globe.
+**Start anywhere.** Swipe the globe and let it coast, then select a city label or type a destination. Pinch or scroll to zoom. Choose **Surprise me** to preview a destination, then press the arrow to open it or shuffle again. With the globe focused, use the arrow keys to rotate, + and − to zoom and 0 to reset the zoom. Reduced motion disables automatic rotation and momentum. Select the Roam logo or **Change trip** in the trip menu to return to the globe.
 
 **Explore a city.** Try Singapore, Hong Kong, Tokyo or London. Pan the street map to see nearby venues. Zoom in for cafés, shops and smaller sights. Select a pin to check the place, save it or add it to a day. The globe appears only on the welcome screen.
 

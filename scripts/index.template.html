@@ -1,16 +1,21 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roam — Travel Canvas</title><meta name="description" content="Explore Melbourne streets, collect ideas and build your own trip."><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="pins.css"><script src="vendor/leaflet.js"></script><link rel="stylesheet" href="planner.css"><link rel="stylesheet" href="roam.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roam — Travel Canvas</title><meta name="description" content="Explore cities around the world, save ideas and plan your trip one day at a time."><link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="pins.css"><script src="vendor/leaflet.js"></script><link rel="stylesheet" href="planner.css"><link rel="stylesheet" href="roam.css"></head>
 <body>
 <dialog id="welcome" autofocus aria-labelledby="welcomeTitle">
  <header><div class="wordmark"><i></i>roam<span>.</span></div></header>
  <div class="startGrid">
   <section class="intro">
-   <h1 id="welcomeTitle">Welcome to <em>Roam<span>.</span></em></h1>
+   <h1 id="welcomeTitle">Welcome to <em>Roam<span>.</span><svg class="flight" viewBox="0 0 160 82" fill="none" aria-hidden="true">
+    <path d="M2 77C35 76 66 49 52 37C39 25 26 55 55 59C79 62 108 42 128 23" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="4 6"/>
+    <path fill="currentColor" d="M155 2c-2-1-5 0-8 3l-7 7-19-3-3 3 16 6-7 9-6-1-2 2 8 3 4 8 2-2-1-6 9-7 7 15 3-3-4-18 7-9c2-3 2-6 1-7Z"/>
+   </svg></em></h1>
    <form id="cityForm">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input id="cityQuery" placeholder="Search for a city" aria-label="Search for a city" autocomplete="off" maxlength="80">
     <button aria-label="Explore city"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
     <div id="cityMatches" hidden></div>
    </form>
+   <button type="button" id="surprise"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 4-2 5-4m4-5c1-2 3-3 4-3h3m-3-3 3 3-3 3"/></svg>Surprise me</button>
+   <span id="suggestion" role="status"></span>
   </section>
   <div id="planet" tabindex="0" role="group" aria-label="Explore the globe. Drag or use arrow keys to rotate. Pinch, scroll or use plus and minus to zoom."><canvas id="planetImage" width="860" height="860"></canvas><div id="cityPins"></div></div>
  </div>
