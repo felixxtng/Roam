@@ -12,7 +12,7 @@ for(const item of [...state.saved,...state.items]){
  }
 }
 let initialFlight,interacted=false,detailPlace;
-let fallback=false,leaf=null,leafRoute=null,texture=null;
+let fallback=false,leaf=null,leafRoute=null;
 let currentView="explore",cat="All",mode="any",remote=[],remoteLoading=false,selectedId=null,map,mapLoaded=false,playTimer=null,searchTimer,searchSeq=0,selectedDay=null;
 const save=()=>{window.trackDraft?.();localStorage.setItem("roam-v2",JSON.stringify(state));$("cartCount").textContent=state.saved.length};
 const toast=s=>{$("toast").textContent=s;$("toast").hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").hidden=true,2200)};
@@ -285,7 +285,6 @@ function initFallback(){
  leaf=L.map("map",{zoomControl:false,attributionControl:true,zoomSnap:.25,wheelPxPerZoomLevel:110,minZoom:2,maxZoom:20,worldCopyJump:true}).setView([state.dest.lat,state.dest.lon],12);
  Streets.watch(leaf,()=>{if(currentView==="explore")renderExplore()});
  streetLayer=Streets.layer(leaf);streetLayer.addTo(leaf);L.control.scale({position:"bottomright",imperial:false}).addTo(leaf);
- const textureImage=new Image();textureImage.onload=()=>{let c=document.createElement("canvas");c.width=2048;c.height=1024;let cx=c.getContext("2d",{willReadFrequently:true});cx.drawImage(textureImage,0,0,2048,1024);texture=cx.getImageData(0,0,2048,1024);window.paintWelcome?.();};textureImage.src="vendor/earth.jpg";
  map={
  resize:()=>{leaf.invalidateSize();},
  flyTo:o=>{

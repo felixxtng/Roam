@@ -1418,13 +1418,18 @@ body.welcoming{overflow:hidden}
 #welcome button{font:inherit;font-size:14px;color:inherit;background:transparent}
 .wordmark{display:flex;align-items:center;font-size:34px;font-weight:800;letter-spacing:-2.4px}
 .wordmark span{color:#86ad94}
-.wordmark i{width:29px;height:29px;border:2px solid;border-radius:50%;margin-right:8px;box-shadow:inset 0 0 0 4px #faf9f5,inset 0 0 0 6px #103f35}
-.startGrid{min-height:calc(100dvh - 110px);padding:22px 0 10vh}
+.wordmark i{width:29px;height:29px;border:2px solid;border-radius:50%;margin-right:8px;display:grid;place-items:center}
+.startGrid{min-height:100dvh;margin-top:-110px;padding:8vh 0 7vh}
 .intro{width:44%;position:relative;z-index:2}
-#welcome h1{font:400 min(6.3vw,108px)/1.04 Georgia,"Times New Roman",serif;letter-spacing:-.056em;margin:0 0 42px;color:#103e34}
+#welcome h1{font:400 min(6.3vw,108px)/1.04 Georgia,"Times New Roman",serif;letter-spacing:-.056em;margin:0 0 25px;color:#103e34}
+#welcomeTitle{position:relative}
+#welcomeTitle strong{font:inherit}
+#welcomeTitle i{display:inline-block;vertical-align:baseline;width:0;height:0}
+#welcomeTitle canvas{display:none;position:absolute;pointer-events:none}
+#welcomeTitle.rippling canvas{display:block}
+#welcomeTitle.rippling :is(strong,em){opacity:0}
 #welcome h1 em{display:block;font-size:1.68em;line-height:.96;letter-spacing:-.068em}
 #welcome h1 span{color:#73a68a}
-.flight{width:1.07em;margin-left:.17em;vertical-align:baseline;color:#578b76;overflow:visible}
 #cityForm{display:flex;align-items:center;gap:14px;background:#fff;border-radius:42px;box-shadow:0 8px 24px #214e4210,0 1px 4px #214e420b,0 0 0 1px #154f4015;position:relative;padding:8px 8px 8px 23px;z-index:2;max-width:480px;color:#3c6458}
 #cityForm:focus-within{box-shadow:0 8px 28px #214e4214,0 0 0 1px #14534240}
 #cityForm input{font-size:17px;border:0;outline:none;padding:0;min-width:0;flex:1;box-shadow:none;color:#18382e;background:none}
@@ -1432,24 +1437,38 @@ body.welcoming{overflow:hidden}
 #cityMatches{position:absolute;top:calc(100% + 9px);left:0;right:0;background:white;box-shadow:0 18px 40px #193d3021;padding:10px;border-radius:20px;max-height:29vh;overflow:auto}
 #welcome #cityMatches button{display:block;width:100%;text-align:left;padding:11px;border-radius:12px}
 #welcome #cityMatches button:is(:hover,:focus-visible){background:#eff5ef}
-#welcome #surprise{margin:16px 0 0 10px;padding:10px;display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:550;color:#426c5e;border-radius:22px}
-#welcome #surprise:hover{background:#e6eee6;color:#124839}
-#suggestion{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#planet{position:relative;border-radius:50%;width:min(49%,72vh);aspect-ratio:1;margin-right:1%;background:#d4e8ea;box-shadow:0 36px 48px -26px #092f405e,0 0 68px #a8d3ca40;will-change:scale}
-#planetImage{width:100%;height:100%;display:block;border-radius:50%}
-#planet:after{content:"";border-radius:50%;inset:0;position:absolute;box-shadow:inset 3px 4px 14px #e9f9ff88,inset -16px -20px 42px #0b192943;pointer-events:none}
-#cityPins .suggested:before{box-shadow:0 0 0 6px #ffffff80,0 0 0 12px #ffffff40}
+#planet{position:relative;border-radius:50%;width:min(56.35%,82.8vh);flex:none;aspect-ratio:1;margin-right:-3%;will-change:scale}
+#planet:before{content:"";position:absolute;pointer-events:none;top:98%;left:9%;width:82%;height:11%;background:radial-gradient(ellipse closest-side,rgba(2,17,26,calc(.27 + .48 * var(--dark))),transparent)}
+#planetImage{position:relative;width:100%;height:100%;display:block;border-radius:50%}
+/* These layers share the sphere's clock. Only the welcome dialog changes. */
+#welcome{--dark:0;--dusk:0;--stars:0;--ink:0%;--glass:0%;isolation:isolate}
+#welcome:before,#welcome:after,.nightSky{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+#welcome:before{background:radial-gradient(ellipse at 72% 76%,#ffcc74 4%,transparent 56%),linear-gradient(160deg,#b5b9d4 0%,#ffb493 65%,#ffe2b0);opacity:var(--dusk)}
+#welcome:after{background:radial-gradient(ellipse at 72% 57%,#183750 0%,#0e2235 41%,#091725 85%);opacity:var(--dark)}
+#welcome .nightSky{z-index:0;opacity:var(--stars);overflow:hidden}
+.nightSky i{position:absolute;border-radius:50%;background:#e7f6ff}
+#welcome h1,#welcome .wordmark{color:color-mix(in srgb,#103e34,#f6f5ee var(--ink))}
+#welcome h1 span,#welcome .wordmark span{color:color-mix(in srgb,#73a68a,#9bdfbd var(--ink))}
+.wordmark i:after{content:"";width:68%;aspect-ratio:1;border:2px solid;border-radius:50%;box-sizing:border-box}
+#cityForm,#cityMatches{
+ background:color-mix(in srgb,white,#193145 var(--glass));
+ color:color-mix(in srgb,#25483e,#f1f7f6 var(--ink));
+}
+#cityForm{outline:1px solid rgb(205 238 255 / calc(.19 * var(--dark)))}
+#cityForm input{color:inherit}
+#cityForm input::placeholder{color:inherit;opacity:.74}
+#welcome #cityForm>button{background:color-mix(in srgb,#145643,#ade5cb var(--glass));color:color-mix(in srgb,white,#0c342c var(--ink))}
+#welcome #cityMatches button:is(:hover,:focus-visible){background:color-mix(in srgb,#eff5ef,#294459 var(--glass))}
+#planetImage{box-shadow:0 0 48px rgb(111 193 255 / calc(.14 * var(--dark)))}
 @media(max-width:800px){
  #welcome header{height:78px}.wordmark{font-size:27px}.wordmark i{width:26px;height:26px}
- .startGrid{flex-direction:column;justify-content:center;gap:3vh;padding:1vh 0 6vh;min-height:calc(100dvh - 78px)}
+ .startGrid{margin-top:0;flex-direction:column;justify-content:center;gap:3vh;padding:1vh 0 6vh;min-height:calc(100dvh - 78px)}
  .intro{width:100%;max-width:470px;text-align:center}
- #welcome h1{font-size:min(11vw,6vh);margin:0 0 24px}
- .flight{position:absolute;width:.74em;bottom:.34em;right:-.86em;margin:0}
+ #welcome h1{font-size:min(11vw,6vh);margin:0 0 18px}
  #welcome h1 em{display:table;margin:auto;position:relative}
- #planet{width:min(85%,40vh);margin:0}
+ #planet{width:min(97.75%,46vh);margin:0}
  #cityForm{padding:6px 6px 6px 17px}
  #welcome #cityForm>button{width:44px;height:44px}
- #welcome #surprise{margin:8px 0 0}
 }
 #map .routeSurface{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #map .routeSurface path{stroke-width:4}
@@ -1461,7 +1480,7 @@ body.welcoming{overflow:hidden}
 #planet{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #planet.spinning,#planet.spinning button{cursor:grabbing}
 #planetImage{pointer-events:none}
-#planet:after{background:radial-gradient(circle at 35% 30%,transparent 41%,#041c372b 80%,#00122866)}
+#planet:has(.software):after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,transparent 85%,#89cfff12 95%,#89cfff68 100%)}
 #cityPins{position:absolute;inset:0;overflow:hidden;border-radius:50%;z-index:2}
 #welcome #cityPins button{position:absolute;top:50%;left:50%;opacity:0;pointer-events:none;padding:4px 8px 6px;display:flex;align-items:center;flex-direction:column;gap:4px;background:none;white-space:nowrap;font-size:clamp(13px,1.15vw,17px);font-weight:650;letter-spacing:.01em;color:white;text-shadow:0 1px 3px #06121f,0 0 5px #051a2a,0 1px 12px #001c33;transition:none;border:0;transform-origin:50% 8px}
 #cityPins button:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff38,0 2px 5px #17384aaa;transition:box-shadow .22s}
@@ -1495,10 +1514,6 @@ body.welcoming{overflow:hidden}
 @keyframes roamReveal{from{opacity:0;translate:0 12px}}
 @keyframes earthRise{from{opacity:0;transform:scale(.9) translateY(4%)}}
 @media(prefers-reduced-motion:no-preference){
- #welcome[open] .flight{animation:roamReveal .6s .32s both}
- #welcome[open] #surprise{animation:roamReveal .5s .25s both}
- #welcome #surprise svg{transition:transform .4s ease}
- #welcome #surprise:hover svg{transform:rotate(-12deg)}
  #welcome[open] #planet{animation:earthRise 1.05s var(--ease) both}
  #welcome[open] h1,#welcome[open] #cityForm{animation:roamReveal .7s var(--ease) both}
  #welcome[open] #cityForm{animation-delay:.16s}
@@ -1513,20 +1528,15 @@ body.welcoming{overflow:hidden}
  <header><div class="wordmark"><i></i>roam<span>.</span></div></header>
  <div class="startGrid">
   <section class="intro">
-   <h1 id="welcomeTitle">Welcome to <em>Roam<span>.</span><svg class="flight" viewBox="0 0 160 82" fill="none" aria-hidden="true">
-    <path d="M2 77C35 76 66 49 52 37C39 25 26 55 55 59C79 62 108 42 128 23" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="4 6"/>
-    <path fill="currentColor" d="M155 2c-2-1-5 0-8 3l-7 7-19-3-3 3 16 6-7 9-6-1-2 2 8 3 4 8 2-2-1-6 9-7 7 15 3-3-4-18 7-9c2-3 2-6 1-7Z"/>
-   </svg></em></h1>
+   <h1 id="welcomeTitle"><strong><i aria-hidden="true"></i>Welcome to</strong> <em><i aria-hidden="true"></i>Roam<span>.</span></em><canvas aria-hidden="true"></canvas></h1>
    <form id="cityForm">
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input id="cityQuery" placeholder="Search for a city" aria-label="Search for a city" autocomplete="off" maxlength="80">
     <button aria-label="Explore city"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
     <div id="cityMatches" hidden></div>
    </form>
-   <button type="button" id="surprise"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 4-2 5-4m4-5c1-2 3-3 4-3h3m-3-3 3 3-3 3"/></svg>Surprise me</button>
-   <span id="suggestion" role="status"></span>
   </section>
-  <div id="planet" tabindex="0" role="group" aria-label="Explore the globe. Drag or use arrow keys to rotate. Pinch, scroll or use plus and minus to zoom."><canvas id="planetImage" width="860" height="860"></canvas><div id="cityPins"></div></div>
+  <div id="planet" tabindex="0" role="group" aria-label="Explore the globe. Drag, scroll or use arrow keys to rotate. Pinch, Control-scroll or use plus and minus to zoom."><canvas id="planetImage" width="860" height="860"></canvas><div id="cityPins"></div></div>
  </div>
 </dialog><header class="topbar"><a class="brand" href="#" id="brand"><span class="logo">◎</span> roam<span class="brand-dot">.</span></a><button id="tripChip" aria-expanded="false"></button><nav><button class="nav active" data-view="explore"><span>◉</span> Explore</button><button class="nav" data-view="board"><span>▤</span> Plan</button><button class="nav" data-view="preview"><span>⌁</span> Preview</button></nav><div class="topright"><div id="historyTools"><button id="undo" title="Undo" aria-label="Undo" disabled></button><button id="redo" title="Redo" aria-label="Redo" disabled></button></div><button class="btn cart-btn" id="openCart"><span>♡</span> Saved <b id="cartCount">0</b></button></div></header>
 <aside id="tripMenu" hidden></aside><aside id="collection" hidden><div class="section-row"><h2>Saved</h2><button class="icon-button" id="closeSaved" aria-label="Close saved">×</button></div><div id="savedBody"></div><button class="primary" id="toBoard">Plan my day</button></aside><div id="peek" hidden></div><main id="explore" class="view"><div id="map"></div><div class="map-fallback" id="mapFallback" hidden>Map unavailable. Try reloading or use the planning board.</div>
@@ -2847,7 +2857,7 @@ for(const item of [...state.saved,...state.items]){
  }
 }
 let initialFlight,interacted=false,detailPlace;
-let fallback=false,leaf=null,leafRoute=null,texture=null;
+let fallback=false,leaf=null,leafRoute=null;
 let currentView="explore",cat="All",mode="any",remote=[],remoteLoading=false,selectedId=null,map,mapLoaded=false,playTimer=null,searchTimer,searchSeq=0,selectedDay=null;
 const save=()=>{window.trackDraft?.();localStorage.setItem("roam-v2",JSON.stringify(state));$("cartCount").textContent=state.saved.length};
 const toast=s=>{$("toast").textContent=s;$("toast").hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").hidden=true,2200)};
@@ -3120,7 +3130,6 @@ function initFallback(){
  leaf=L.map("map",{zoomControl:false,attributionControl:true,zoomSnap:.25,wheelPxPerZoomLevel:110,minZoom:2,maxZoom:20,worldCopyJump:true}).setView([state.dest.lat,state.dest.lon],12);
  Streets.watch(leaf,()=>{if(currentView==="explore")renderExplore()});
  streetLayer=Streets.layer(leaf);streetLayer.addTo(leaf);L.control.scale({position:"bottomright",imperial:false}).addTo(leaf);
- const textureImage=new Image();textureImage.onload=()=>{let c=document.createElement("canvas");c.width=2048;c.height=1024;let cx=c.getContext("2d",{willReadFrequently:true});cx.drawImage(textureImage,0,0,2048,1024);texture=cx.getImageData(0,0,2048,1024);window.paintWelcome?.();};textureImage.src="vendor/earth.jpg";
  map={
  resize:()=>{leaf.invalidateSize();},
  flyTo:o=>{
@@ -4472,7 +4481,7 @@ window.foldFields=()=>{
 };
 
 </script><script>
-// The welcome globe uses a local Earth texture.
+// The welcome globe uses local day and night textures.
 (()=>{
  const screen=$("welcome"),input=$("cityQuery"),matches=$("cityMatches");
  const cities=[MEL],display=new Intl.DisplayNames(["en"],{type:"region"});
@@ -4506,11 +4515,15 @@ window.foldFields=()=>{
  }
  // A single textured sphere. The label positions use the forward transform
  // of the same orthographic projection used to sample the Earth texture.
+ const day=new Image(),night=new Image();
+ night.onerror=()=>invalidate();
+ day.onload=night.onload=()=>invalidate();
+ day.src="vendor/earth.jpg";night.src="vendor/earth-night.jpg";
  function sphere(canvas){
    let gl;
    try{
      gl=canvas.getContext("webgl",{antialias:false,alpha:false,powerPreference:"low-power"});
-     if(gl){
+     if(gl&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096){
        const program=gl.createProgram();
        function shader(kind,src){
          const sh=gl.createShader(kind);gl.shaderSource(sh,src);gl.compileShader(sh);
@@ -4525,18 +4538,25 @@ window.foldFields=()=>{
        shader(gl.FRAGMENT_SHADER,`
          precision highp float;
          varying vec2 uv;
-         uniform sampler2D earth;
+         uniform sampler2D earth,lights;
          uniform vec3 rotation;
+         uniform float phase;
          void main(){
            float z=sqrt(max(0.,1.-dot(uv,uv)));
            float lat=asin(clamp(uv.y*rotation.y+z*rotation.x,-1.,1.));
            float lon=rotation.z+atan(uv.x,z*rotation.y-uv.y*rotation.x);
            vec2 point=vec2(.5+lon/6.2831853,.5-lat/3.14159265);
-           vec3 col=texture2D(earth,point).rgb;
-           float sun=dot(vec3(uv,z),normalize(vec3(-.55,.6,.92)));
-           float rim=pow(1.-z,3.);
-           col*=.66+.42*max(0.,sun);
-           col=mix(col,vec3(.70,.88,1.),rim*.55);
+           vec3 day=texture2D(earth,point,-.4).rgb;
+           vec3 night=texture2D(lights,point,-.55).rgb;
+           float axis=dot(uv,vec2(.878,-.475));
+           float horizon=.5+atan(axis,max(.00001,z))/3.14159265;
+           float light=smoothstep(-.12,.12,horizon-(phase*1.24-.12));
+           float rim=pow(1.-z,4.);
+           vec3 afterDark=vec3(.012,.045,.09)+night*vec3(1.75,1.48,1.12)+day*.068;
+           vec3 col=mix(afterDark,day*(.86+.17*z),light);
+           float glow=4.*light*(1.-light);
+           col=mix(col,vec3(1.,.56,.25),glow*(.28+.24*glow));
+           col=mix(col,vec3(.53,.80,1.),rim*.45);
            gl_FragColor=vec4(col,1.);
          }
        `);
@@ -4548,92 +4568,141 @@ window.foldFields=()=>{
        const xy=gl.getAttribLocation(program,"xy");
        gl.enableVertexAttribArray(xy);gl.vertexAttribPointer(xy,2,gl.FLOAT,false,0,0);
        const rotation=gl.getUniformLocation(program,"rotation");
-       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+       const phaseUniform=gl.getUniformLocation(program,"phase");
        let loaded=false;
+       const maxSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+       function upload(name,unit,image){
+         gl.activeTexture(gl.TEXTURE0+unit);
+         gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
+         gl.generateMipmap(gl.TEXTURE_2D);
+         gl.uniform1i(gl.getUniformLocation(program,name),unit)
+       }
        return (lat,lon)=>{
-         if(!texture)return;
+         if(!day.complete||!day.naturalWidth||!night.complete)return;
          if(!loaded){
-           gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,texture);
-           gl.generateMipmap(gl.TEXTURE_2D);loaded=true
+           upload("earth",0,day);
+           upload("lights",1,night.naturalWidth?night:day);
+           loaded=true
+         }
+         // Allocate in resolution steps so a pinch doesn't resize every frame.
+         const size=Math.min(maxSize,Math.ceil(width*zoom*Math.max(1.5,devicePixelRatio)/256)*256);
+         if(size&&canvas.width!==size){
+           canvas.width=canvas.height=size;
+           gl.viewport(0,0,size,size)
          }
          gl.uniform3f(rotation,Math.sin(lat),Math.cos(lat),lon);
+         gl.uniform1f(phaseUniform,phase);
          gl.drawArrays(gl.TRIANGLES,0,3)
        }
      }
    }catch(e){console.warn("Using software globe",e.message)}
    if(gl){const copy=canvas.cloneNode();canvas.replaceWith(copy);canvas=copy}
    // Software path caches the expensive spherical lookup during idle spin.
+   canvas.classList.add("software");
    const ctx=canvas.getContext("2d",{alpha:false});
-   let width,source,output,lookup,buffer,tilt;
+   let source,lights,output,lookup,buffer,tilt,phaseMask;
+   const sunMap=new Uint16Array(1025),warmth=new Uint8Array(1025);
+   function pixels(image,w){
+     const c=document.createElement("canvas");
+     c.width=w;c.height=w/2;
+     const cx=c.getContext("2d");
+     cx.drawImage(image,0,0,w,w/2);
+     const pixels=cx.getImageData(0,0,w,w/2).data;
+     c.width=c.height=0;
+     return pixels
+   }
+   function sample(data,i,offset,t,mask){
+     const x=(i+offset)&mask,row=i&~mask;
+     const a=data[row+x],b=data[row+((x+1)&mask)];
+     return mix(a,b,t)
+   }
+   // Parallel interpolation of packed colour channels with 8-bit weights.
+   function mix(a,b,t){
+     const w=256-t;
+     return 0xff000000|((((a&0xff00ff)*w+(b&0xff00ff)*t)>>>8)&0xff00ff)|
+       ((((a&0xff00)*w+(b&0xff00)*t)>>>8)&0xff00)
+   }
    return (lat,lon,fast)=>{
-     if(!texture)return;
-     const sz=fast?388:640;
-     if(sz!==width){
-       width=canvas.width=canvas.height=sz;
-       source=new Uint32Array(texture.data.buffer);
+     if(!day.complete||!day.naturalWidth||!night.complete)return;
+     if(!source){
+       source=new Uint32Array(pixels(day,4096).buffer);
+       const dark=pixels(night.naturalWidth?night:day,2048);
+       for(let i=0;i<dark.length;i+=4){
+         dark[i]=dark[i]*1.75+5;
+         dark[i+1]=dark[i+1]*1.48+17;
+         dark[i+2]=dark[i+2]*1.12+31
+       }
+       lights=new Uint32Array(dark.buffer)
+     }
+     const sz=fast?Math.min(560,width):Math.min(1152,Math.ceil(width*zoom*Math.max(1.15,devicePixelRatio)/128)*128);
+     if(!sz)return;
+     if(sz!==output?.width){
+       canvas.width=canvas.height=sz;
        output=ctx.createImageData(sz,sz);buffer=new Uint32Array(output.data.buffer);
-       lookup=new Uint32Array(sz*sz);tilt=null
+       lookup=new Uint32Array(sz*sz);phaseMask=new Uint16Array(sz*sz);tilt=null
      }
      if(tilt!==lat){
-       tilt=lat;
        const c=Math.cos(lat),s=Math.sin(lat);
        for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){
-         const u=(2*x+1)/sz-1,v=1-(2*y+1)/sz,z=Math.sqrt(Math.max(0,1-u*u-v*v));
-         const a=Math.asin(v*c+z*s),b=Math.atan2(u,z*c-v*s);
-         lookup[y*sz+x]=Math.min(1023,Math.floor(512-1024*a/Math.PI))*2048+(Math.floor(1024+1024*b/Math.PI)&2047)
+         const u=(2*x+1)/sz-1,v=1-(2*y+1)/sz,r2=u*u+v*v;
+         if(r2>1)continue;
+         const z=Math.sqrt(1-r2),i=y*sz+x;
+         const a=Math.asin(Math.min(1,Math.max(-1,v*c+z*s))),b=Math.atan2(u,z*c-v*s);
+         lookup[i]=Math.min(2047,Math.floor(1024-2048*a/Math.PI))*4096+(Math.floor(2048+2048*b/Math.PI)&4095);
+         if(tilt===null){
+           phaseMask[i]=Math.round(1024*(.5+Math.atan2(.878*u-.475*v,z)/Math.PI))
+         }
+       }
+       tilt=lat
+     }
+     const texel=lon*2048/Math.PI,offset=Math.floor(texel),t=Math.floor((texel-offset)*256);
+     const half=offset>>1,ht=((offset&1)*256+t)>>1;
+     // Only compute colour weights for the 1,025 possible sunset angles.
+     const changing=phase>0&&phase<1;
+     if(changing){
+       for(let i=0;i<=1024;i++){
+         const f=ramp(-.12,.12,i/1024-(phase*1.24-.12));
+         sunMap[i]=Math.round(f*256);
+         const glow=4*f*(1-f);
+         warmth[i]=Math.round(256*glow*(.28+.24*glow))
        }
      }
-     const phase=lon*1024/Math.PI,offset=Math.floor(phase),t=Math.floor((phase-offset)*256);
-     // Sub-texel interpolation avoids visible stepping at idle speed.
-     const blend=(u,v,mask)=>(((u&mask)*(256-t)+(v&mask)*t)>>>8)&mask;
      for(let i=0;i<buffer.length;i++){
-       const a=lookup[i],row=a&~2047,x=(a+offset)&2047,u=source[row+x];
-       if(fast)buffer[i]=u;
-       else{
-         const v=source[row+((x+1)&2047)];
-         buffer[i]=0xff000000|blend(u,v,0xff00ff)|blend(u,v,0xff00)
-       }
+       const a=lookup[i],angle=phaseMask[i],f=changing?sunMap[angle]:phase===0?256:0;
+       const lit=f?sample(source,a,offset,t,4095):0;
+       // Each night texel covers two rows and two columns of the day map.
+       const fraction=ht+((a&1)<<7);
+       const dim=f<256?sample(lights,((a>>13)<<11)|((a>>1)&2047),half+(fraction>>8),fraction&255,2047):0;
+       buffer[i]=f===256?lit:f===0?dim:mix(mix(dim,lit,f),0xff408fff,warmth[angle])
      }
      ctx.putImageData(output,0,0)
    }
  }
  const planet=$("planet"),draw=sphere($("planetImage")),motion=matchMedia("(prefers-reduced-motion: reduce)");
  const destinations=["Melbourne","Singapore","Tokyo","London","Paris","New York City","Sydney","Cape Town","Dubai","Rio de Janeiro","San Francisco","Vancouver","Honolulu","Auckland","Seoul","Bangkok","Mexico City","Cairo","Rome","Istanbul","Lisbon","Marrakesh","Nairobi","Mumbai","Beijing","Hong Kong","Taipei","Perth","Brisbane","Denpasar","Manila","Kathmandu","Osaka","Reykjavík","Buenos Aires","Lima","Santiago","Cancún","Toronto","Chicago","Los Angeles","Miami","Madrid","Berlin","Stockholm","Athens","Casablanca","Dakar","Accra","Zanzibar","Muscat","Delhi","Ulaanbaatar","Jakarta","Hanoi","Helsinki","Boston","Bogotá","Las Vegas","Suva","Anchorage","Seattle","Oslo","Papeete","Apia","Guam","Sapporo"];
- let lat=-5,lon=120,velocity=0,tiltVelocity=0,drag=null,hover=null,last=0,frame=0,pausedUntil=0;
+ let lat=1,lon=130,velocity=0,tiltVelocity=0,drag=null,hover=null,last=0,frame=0,pausedUntil=0;
  const touches=new Map();
  let zoom=1,targetZoom=1,pinch=0;
- let flight=null,suggestion=null;
- function resetSuggestion(){
-   flight=null;suggestion=null;
-   $("suggestion").textContent="";
-   for(const p of pins)p.el.classList.remove("suggested")
- }
- $("surprise").onclick=async()=>{
-   await ready;
-   clear();
-   const options=pins.filter(p=>p.d!==suggestion&&Math.abs((p.d.lon-lon+540)%360-180)>47);
-   const pick=options[Math.floor(Math.random()*options.length)]||pins[0];
-   if(!pick)return;
-   resetSuggestion();
-   suggestion=pick.d;
-   input.value=suggestion.name;
-   $("suggestion").textContent=suggestion.name+", "+suggestion.country;
-   pick.el.classList.add("suggested");
-   pins.splice(pins.indexOf(pick),1);pins.unshift(pick);
-   velocity=tiltVelocity=0;targetZoom=1;
-   flight={start:performance.now(),lat,lon,delta:(suggestion.lon-lon+540)%360-180};
-   pausedUntil=flight.start+7500;
-   invalidate()
- };
  function magnify(factor){
    targetZoom=clamp(targetZoom*factor,.65,2.35);
    invalidate()
  }
  planet.addEventListener("wheel",e=>{
    e.preventDefault();
-   magnify(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1)*(e.ctrlKey?.009:.0016),-.35,.35)))
+   const unit=e.deltaMode===1?16:e.deltaMode===2?width:1;
+   if(e.ctrlKey||e.metaKey){
+     magnify(Math.exp(-clamp(e.deltaY*unit*.009,-.35,.35)));
+     return
+   }
+   if(drag)return;
+   const delta=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*unit;
+   hover=null;
+   if(motion.matches)lon+=delta*.25;
+   else velocity=clamp(velocity+delta*.84,-maxSpin,maxSpin);
+   invalidate()
  },{passive:false});
  function span(){
    const [a,b]=touches.values();
@@ -4641,6 +4710,61 @@ window.foldFields=()=>{
  }
  let width=0,pins=[],suppressUntil=0;
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+ // Measure a revolution before wrapping longitude. A swipe or keyboard
+ // rotation counts too, but reversing direction unwinds the current turn.
+ const turnSpeed=360/81,twilightMs=10000,maxSpin=480;
+ let spinPeak=0,transitionRate=1,elapsed=0;
+ let rotation=0,previousLon=lon,transitionStart=null,nightTime=false,phase=0;
+ const smooth=t=>t*t*(3-2*t);
+ const ramp=(a,b,t)=>smooth(clamp((t-a)/(b-a),0,1));
+ function atmosphere(t){
+   const style=screen.style;
+   style.setProperty("--dusk",4*t*(1-t));
+   style.setProperty("--dark",ramp(.33,.96,t));
+   style.setProperty("--stars",ramp(.62,1,t));
+   style.setProperty("--ink",ramp(.594,.664,t)*100+"%");
+   style.setProperty("--glass",ramp(.41,.89,t)*100+"%")
+ }
+ function daylight(now,dt){
+   // Remember the flick that carried us across the seam, even as it slows.
+   spinPeak=Math.max(Math.abs(velocity),spinPeak*Math.exp(-dt*.65));
+   const rate=1+Math.min(5,Math.max(0,spinPeak-turnSpeed)/65);
+   if(transitionStart===null){
+     rotation+=lon-previousLon;
+     if(Math.abs(rotation)>=360){
+       transitionStart=now;
+       elapsed=0;
+       transitionRate=rate;
+       rotation=0
+     }
+   }
+   if(transitionStart!==null){
+     // Integrate the rate so a second flick can accelerate dusk without a jump.
+     transitionRate+=Math.max(0,rate-transitionRate)*(1-Math.exp(-dt*9));
+     elapsed+=Math.max(0,now-transitionStart)*transitionRate;
+     transitionStart=now;
+     const t=motion.matches?1:Math.min(elapsed/twilightMs,1);
+     // Keep the terminator moving across the sphere at dawn and dusk.
+     // A long, nearly linear glide avoids spending most of dusk at the edges.
+     const progress=.75*t+.25*smooth(t);
+     phase=nightTime?1-progress:progress;
+     atmosphere(phase);
+     if(t===1){
+       spinPeak=0;nightTime=!nightTime;
+       transitionStart=null
+     }
+   }
+ }
+ // A sparse, stationary sky fades in only after sunset.
+ const stars=document.createElement("div");
+ stars.className="nightSky";stars.setAttribute("aria-hidden","true");
+ for(let i=1;i<=42;i++){
+   const star=document.createElement("i");
+   const size=i%6===0?2:1.25;
+   star.style.cssText="left:"+(i*61.8034%100)+"%;top:"+(i*i*13.213%99)+"%;width:"+size+"px;height:"+size+"px;opacity:"+(0.28+(i%5)*.10);
+   stars.append(star)
+ }
+ screen.prepend(stars);
  function addPins(){
    const selected=new Set(destinations);
    const byName=new Map();
@@ -4649,7 +4773,7 @@ window.foldFields=()=>{
    for(const name of selected){
      const d=byName.get(name);if(!d)continue;
      const el=button(name==="New York City"?"New York":name,()=>{if(performance.now()>suppressUntil)enter(d)});
-     el.onpointerenter=()=>{if(!drag&&Math.abs(velocity)<6)hover=el};
+     el.onpointermove=()=>{if(!drag&&Math.abs(velocity)<=turnSpeed+1)hover=el};
      el.onpointerleave=()=>{if(hover===el)hover=null};
      el.tabIndex=-1;el.setAttribute("aria-hidden","true");
      const a=deg(d.lat);
@@ -4687,16 +4811,10 @@ window.foldFields=()=>{
  function tick(now){
    frame=0;
    if(!screen.open||document.hidden)return;
-   const dt=Math.min(.055,Math.max(.001,(now-(last||now-16))/1000));last=now;
-   if(flight){
-     const t=motion.matches?1:clamp((now-flight.start)/1150,0,1);
-     const ease=t*t*(3-2*t);
-     lat=flight.lat+(suggestion.lat-flight.lat)*ease;
-     lon=flight.lon+flight.delta*ease;
-     if(t===1)flight=null
-   }else if(!drag&&!motion.matches){
-     const idle=now>pausedUntil&&!hover&&!$("cityPins").contains(document.activeElement)?1.7:0;
-     const damping=Math.exp(-dt*(Math.abs(velocity)>6?1.12:2.6));
+   const dt=Math.min(.1,Math.max(.001,(now-(last||now-16))/1000));last=now;
+   if(!drag&&!motion.matches){
+     const idle=now>pausedUntil&&!hover&&!$("cityPins").contains(document.activeElement)?turnSpeed:0;
+     const damping=Math.exp(-dt*(hover?18:Math.abs(velocity)>6?1.12:2.6));
      velocity=idle+(velocity-idle)*damping;tiltVelocity*=Math.exp(-dt*3);
      if(Math.abs(tiltVelocity)<.5)tiltVelocity=0;
      lon+=velocity*dt;lat=clamp(lat+tiltVelocity*dt,-82,82)
@@ -4706,14 +4824,15 @@ window.foldFields=()=>{
      if(Math.abs(zoom-targetZoom)<.001)zoom=targetZoom;
      planet.style.scale=zoom
    }
-   lon=(lon+540)%360-180;
-   draw(deg(lat),deg(lon),!!flight||!!drag||Math.abs(tiltVelocity)>0);
+   daylight(now,dt);
+   lon=((lon+180)%360+360)%360-180;
+   previousLon=lon;
+   draw(deg(lat),deg(lon),!!drag||Math.abs(tiltVelocity)>0);
    labels(deg(lat),deg(lon),motion.matches?1:dt);
    if(!motion.matches)invalidate()
  }
  planet.onpointerdown=e=>{
    if(e.button!==0||touches.size>=2)return;
-   flight=null;
    touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
    if(touches.size===2){
      planet.setPointerCapture(e.pointerId);
@@ -4734,7 +4853,7 @@ window.foldFields=()=>{
    drag.moved=true;
    const gain=130/(width*zoom),t=Math.max(8,e.timeStamp-drag.at)/1000;
    lon-=dx*gain;lat=clamp(lat+dy*gain,-82,82);
-   velocity=clamp(velocity*.45-dx*gain*.55/t,-350,350);
+   velocity=clamp(velocity*.45-dx*gain*.55/t,-maxSpin,maxSpin);
    tiltVelocity=clamp(tiltVelocity*.45+dy*gain*.55/t,-110,110);
    Object.assign(drag,{x:e.clientX,y:e.clientY,at:e.timeStamp});invalidate()
  };
@@ -4755,10 +4874,13 @@ window.foldFields=()=>{
    }
    const move={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];
    if(!move)return;
-   e.preventDefault();flight=null;lon+=move[0];lat=clamp(lat+move[1],-82,82);pausedUntil=performance.now()+1700;invalidate()
+   e.preventDefault();lon+=move[0];lat=clamp(lat+move[1],-82,82);pausedUntil=performance.now()+1700;invalidate()
  };
  new ResizeObserver(()=>{width=planet.clientWidth;invalidate()}).observe(planet);
- motion.addEventListener("change",invalidate);document.addEventListener("visibilitychange",invalidate);
+ motion.addEventListener("change",invalidate);document.addEventListener("visibilitychange",()=>{
+   if(!document.hidden&&transitionStart!==null&&last)transitionStart+=performance.now()-last;
+   if(!document.hidden){last=0;invalidate()}
+ });
  window.paintWelcome=invalidate;
  const terms=new Map();
  const ready=Streets.reader("cities.bin").then(rows=>{
@@ -4789,14 +4911,15 @@ window.foldFields=()=>{
    if(!list.length)matches.textContent="No matching city. Try a nearby city.";
    for(const d of list)matches.append(button(d.name+" · "+d.country,()=>enter(d)))
  }
- input.oninput=()=>{resetSuggestion();search()};input.onfocus=()=>search();
- $("cityForm").onsubmit=e=>{e.preventDefault();if(suggestion&&input.value===suggestion.name)enter(suggestion);else search(true)};
+ input.oninput=()=>{search()};input.onfocus=()=>search();
+ $("cityForm").onsubmit=e=>{e.preventDefault();search(true)};
  screen.onclick=e=>{if(!e.target.closest("#cityForm"))clear()};
  screen.onkeydown=e=>{e.stopPropagation();if(e.key==="Escape"&&!matches.hidden){e.preventDefault();clear()}};
  function welcome(){
-   stopPlay();input.value="";clear();resetSuggestion();
+   stopPlay();input.value="";clear();
    document.body.classList.add("welcoming");screen.showModal();
-   touches.clear();pinch=0;zoom=targetZoom=1;planet.style.scale=1;velocity=tiltVelocity=0;planet.classList.remove("spinning");width=planet.clientWidth;last=0;hover=null;drag=null;invalidate()
+   spinPeak=0;previousLon=lon;rotation=0;nightTime=false;phase=0;transitionStart=null;atmosphere(0);
+   touches.clear();pinch=0;zoom=targetZoom=1;planet.style.scale=1;velocity=turnSpeed;tiltVelocity=0;pausedUntil=0;planet.classList.remove("spinning");width=planet.clientWidth;last=0;hover=null;drag=null;invalidate()
  }
  screen.oncancel=e=>{e.preventDefault();screen.close();document.body.classList.remove("welcoming");setView("board")};
  screen.onclose=()=>{cancelAnimationFrame(frame);frame=0};
@@ -4809,6 +4932,159 @@ window.foldFields=()=>{
  };
  addPins();
  welcome()
+})();
+
+</script><script>
+// Refract a copy of the actual heading only while the pointer disturbs it.
+// Native text stays in the accessibility tree and handles all idle rendering.
+(()=>{
+ const title=document.getElementById("welcomeTitle"),dialog=document.getElementById("welcome");
+ const canvas=title.querySelector("canvas"),ctx=canvas.getContext("2d");
+ const plate=document.createElement("canvas"),ink=plate.getContext("2d",{willReadFrequently:true});
+ const motion=matchMedia("(prefers-reduced-motion: reduce)");
+ if(!ctx||!ink||!("letterSpacing" in ink))return;
+ const first=title.querySelector("strong"),second=title.querySelector("em"),dot=second.querySelector("span");
+ let grid,pointer,previous,splash,frame=0,last=0,carry=0,release=0;
+
+ function imprint(){
+   const box=title.getBoundingClientRect(),scale=Math.min(2,devicePixelRatio);
+   const size=Math.max(3,Math.min(6,parseFloat(getComputedStyle(first).fontSize)/18));
+   const cell=Math.round(size*scale),pad=6*cell;
+   const cols=Math.ceil(box.width*scale/cell)+12,rows=Math.ceil(box.height*scale/cell)+12;
+   const w=canvas.width=plate.width=cols*cell,h=canvas.height=plate.height=rows*cell;
+   Object.assign(canvas.style,{width:w/scale+"px",height:h/scale+"px",left:-pad/scale+"px",top:-pad/scale+"px"});
+   // Inline zero-height markers give the real baselines, even with a fallback font.
+   const lines=[first,second,dot].map(el=>{
+     const style=getComputedStyle(el),anchor=(el.querySelector("i")||el).getBoundingClientRect();
+     return {text:el===second?el.firstElementChild.nextSibling.data:el.textContent,
+       x:(anchor.left-box.left)*scale+pad,y:((el===dot?second.querySelector("i").getBoundingClientRect():anchor).top-box.top)*scale+pad,
+       font:style.fontStyle+" "+style.fontWeight+" "+parseFloat(style.fontSize)*scale+"px "+style.fontFamily,
+       spacing:parseFloat(style.letterSpacing)*scale+"px"}
+   });
+   const count=rows*cols;
+   grid={w,h,cols,rows,cell,pad,scale,lines,points:[],surface:new Float32Array(count),prior:new Float32Array(count)};
+   tint();
+   const data=ink.getImageData(0,0,w,h).data;
+   for(let y=cell;y<h-cell;y+=cell)for(let x=cell;x<w-cell;x+=cell){
+     let coverage=0;
+     for(let j=y;j<y+cell;j++)for(let i=x;i<x+cell;i++)coverage+=data[4*(j*w+i)+3];
+     if(!coverage)continue;
+     const index=(y*cols+x)/cell;
+     grid.points.push({index,x,y,side:Math.sqrt(coverage/255),accent:x+cell/2>=lines[2].x&&y>lines[1].y-cell*5,
+       dx:0,dy:0,strength:0})
+   }
+ }
+ function tint(){
+   const palette=dialog.style.getPropertyValue("--ink");
+   if(grid.palette===palette)return;
+   grid.palette=palette;
+   const color=getComputedStyle(title).color,accent=getComputedStyle(dot).color;
+   grid.color=color;grid.accent=accent;
+   ink.clearRect(0,0,grid.w,grid.h);
+   grid.lines.forEach(({text,x,y,font,spacing},i)=>{
+     ink.font=font;ink.letterSpacing=spacing;
+     ink.fillStyle=i===2?accent:color;
+     ink.fillText(text,x,y)
+   })
+ }
+
+ // Damped two-dimensional wave equation. Use fixed substeps so a fast mouse
+ // and a slow frame have the same wave speed. The border absorbs the waves.
+ function step(x,y,push){
+   const {cols,rows,surface:a,prior:b}=grid;
+   if(push){
+     for(let j=Math.max(1,Math.floor(y)-7);j<Math.min(rows-1,y+8);j++)
+       for(let i=Math.max(1,Math.floor(x)-7);i<Math.min(cols-1,x+8);i++){
+         const r2=(x-i)**2+(y-j)**2;
+         a[j*cols+i]+=push*Math.exp(-r2/10)
+       }
+   }
+   for(let j=1;j<rows-1;j++)for(let i=1;i<cols-1;i++){
+     const k=j*cols+i;
+     const lap=a[k-1]+a[k+1]+a[k-cols]+a[k+cols]-4*a[k];
+     b[k]=(a[k]+.93*(a[k]-b[k])+.36*lap)*.998;
+   }
+   grid.prior=a;grid.surface=b
+ }
+ function draw(now){
+   frame=0;
+   if(!dialog.open||motion.matches||document.hidden||(!pointer&&now-release>1200))return stop();
+   if(!grid)imprint();
+   else tint();
+   const {w,h,cols,cell,pad,scale,points}=grid;
+   const dt=Math.min(.05,Math.max(.001,(now-(last||now-16))/1000));last=now;
+   const cursor=pointer&&{x:(pointer.x*scale+pad)/cell-.5,y:(pointer.y*scale+pad)/cell-.5};
+   const from=previous||cursor;
+   const dx=cursor?cursor.x-from.x:0,dy=cursor?cursor.y-from.y:0;
+   const speed=Math.min(1,Math.hypot(dx,dy)/(dt*155));
+   carry+=dt*90;
+   const steps=Math.floor(carry);carry-=steps;
+   for(let i=1;i<=steps;i++){
+     const push=!cursor?0:!previous&&i===1?2.6:.032*Math.sin(now*.008)+speed*.31;
+     step(cursor?from.x+dx*i/steps:0,cursor?from.y+dy*i/steps:0,push)
+   }
+   if(splash&&steps){
+     step((splash.x*scale+pad)/cell-.5,(splash.y*scale+pad)/cell-.5,3.8);
+     splash=null
+   }
+   previous=cursor;
+   const a=grid.surface;
+   ctx.clearRect(0,0,w,h);ctx.drawImage(plate,0,0);
+   const active=[];
+   for(const p of points){
+     const k=p.index;
+     const x=cursor?p.x/cell-cursor.x:0,y=cursor?p.y/cell-cursor.y:0;
+     const d=Math.hypot(x,y);
+     const near=cursor?Math.max(0,1-d/18):0;
+     const amount=Math.min(1,near*1.85);
+     p.strength+=(amount-p.strength)*(1-Math.exp(-dt*(amount>p.strength?22:6)));
+     const rise=1-Math.exp(-dt*21);
+     const radial=near*near*3.7/(d+1.6);
+     const gx=a[k-1]-a[k+1],gy=a[k-cols]-a[k+cols];
+     p.dx+=(Math.tanh(.58*gx+x*radial+near*dx*.25)*2.2-p.dx)*rise;
+     p.dy+=(Math.tanh(.58*gy+y*radial+near*dy*.25)*2.2-p.dy)*rise;
+     p.blend=Math.min(1,p.strength+.35*(Math.abs(p.dx)+Math.abs(p.dy)));
+     if(p.blend<.014)continue;
+     ctx.clearRect(p.x,p.y,cell,cell);
+     active.push(p)
+   }
+   // Draw after clearing all disturbed cells, so adjacent ripples can overlap.
+   for(const p of active){
+     const x=p.x+p.dx*cell,y=p.y+p.dy*cell;
+     if(p.blend<1){
+       ctx.globalAlpha=Math.min(1,2*(1-p.blend));
+       ctx.drawImage(plate,p.x,p.y,cell,cell,x,y,cell,cell)
+     }
+     const side=p.side*(1-.13*p.blend),inset=(cell-side)/2;
+     ctx.fillStyle=p.accent?grid.accent:grid.color;
+     ctx.globalAlpha=Math.min(1,p.blend*2);ctx.fillRect(x+inset,y+inset,side,side)
+   }
+   ctx.globalAlpha=1;
+   title.classList.add("rippling");
+   frame=requestAnimationFrame(draw)
+ }
+ function move(e){
+   if(motion.matches||!e.isPrimary)return;
+   const r=title.getBoundingClientRect();
+   pointer={x:e.clientX-r.left,y:e.clientY-r.top};
+   if(e.type==="pointerdown")splash=pointer;
+   if(!frame)frame=requestAnimationFrame(draw)
+ }
+ function leave(){pointer=previous=null;release=performance.now()}
+ function stop(){
+   if(frame)cancelAnimationFrame(frame);
+   frame=last=carry=0;grid=pointer=previous=splash=null;
+   title.classList.remove("rippling")
+ }
+ title.addEventListener("pointermove",move);
+ title.addEventListener("pointerdown",move);
+ title.addEventListener("pointerleave",leave);
+ title.addEventListener("pointercancel",leave);
+ title.addEventListener("pointerup",e=>{if(e.pointerType==="touch")leave()});
+ dialog.addEventListener("close",stop);
+ motion.addEventListener("change",stop);
+ window.addEventListener("resize",stop);
+ document.addEventListener("visibilitychange",stop)
 })();
 
 </script></body></html>

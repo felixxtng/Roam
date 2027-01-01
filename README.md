@@ -2,7 +2,7 @@
 
 **Turn a map full of saved places into a day that fits.**
 
-[![Welcome to Roam with a sunlit globe, city search and Surprise me on a warm white background](docs/roam-welcome.jpg)](docs/roam-discover.mp4)
+[![Welcome to Roam with a sunlit globe, city search and labels over Asia and Australia](docs/roam-welcome.jpg)](docs/roam-discover.mp4)
 
 [See Roam in action](#roam-in-action) · [Try the demo](#a-60-second-demo) · [Run locally](#run-locally) · [How it works](#how-it-works) · [Data and coverage](#map-coverage-and-limitations)
 
@@ -26,11 +26,18 @@ Roam is a browser-based travel planner that lets you answer that question while 
 
 ### Pick a destination
 
-Spin the globe, tap a city or try **Surprise me**. The globe turns to a suggested city and leaves the choice with you. In this recording, Roam suggests Mexico City and we search for Melbourne instead.
+Select a city on the globe or type its name. Move the pointer through **Welcome to Roam** to ripple the letters, then swipe the globe to watch daylight give way to city lights.
 
-[![The globe rotates to a suggested destination](docs/globe.webp)](docs/roam-discover.mp4)
+[![A ripple passes through the title before a swipe carries the globe into night](docs/globe.webp)](docs/roam-discover.mp4)
 
-[Watch the full destination search · 10 seconds, MP4](docs/roam-discover.mp4)
+[Watch the globe turn from day to night · 10 seconds, MP4](docs/roam-discover.mp4)
+
+<details>
+<summary>See the welcome page at night</summary>
+
+![City lights across the Pacific coast and a few faint stars](docs/roam-globe-night.jpg)
+
+</details>
 
 ### Explore Singapore
 
@@ -72,7 +79,9 @@ Press **Play day** to follow each leg, or drag the clock to see the map change a
 
 ## What works today
 
-**Start anywhere.** Swipe the globe and let it coast, then select a city label or type a destination. Pinch or scroll to zoom. Choose **Surprise me** to preview a destination, then press the arrow to open it or shuffle again. With the globe focused, use the arrow keys to rotate, + and − to zoom and 0 to reset the zoom. Reduced motion disables automatic rotation and momentum. Select the Roam logo or **Change trip** in the trip menu to return to the globe.
+**Spin the globe.** Drag or scroll over Earth to spin it. Pinch or hold Ctrl or Cmd while scrolling to zoom. With the globe focused, use the arrow keys to rotate, + and − to zoom and 0 to reset zoom. Select the Roam logo or **Change trip** to return to the globe.
+
+**Watch the light change.** At idle, a full turn takes 81 seconds. Each turn triggers a ten-second sunset or sunrise. A faster flick speeds up the transition. The lighting is illustrative. Reduced motion disables automatic rotation, momentum and the title ripple.
 
 **Explore a city.** Try Singapore, Hong Kong, Tokyo or London. Pan the street map to see nearby venues. Zoom in for cafés, shops and smaller sights. Select a pin to check the place, save it or add it to a day. The globe appears only on the welcome screen.
 
@@ -118,7 +127,8 @@ Roam uses plain JavaScript, HTML and CSS with Leaflet for interactive maps. Pyth
 
 | File | Responsibility |
 | --- | --- |
-| [welcome.js](dist/welcome.js) | Rotating globe, city suggestions and local trip switching |
+| [welcome.js](dist/welcome.js) | Globe rotation, lighting, city search and local trip switching |
+| [ripple.js](dist/ripple.js) | Interactive pixel ripples on the welcome heading |
 | [app.js](dist/app.js) | Trip state, discovery, time estimates and map controls |
 | [dates.js](dist/dates.js) | Draggable date strips shared by Plan and Preview |
 | [preview.js](dist/preview.js) and [sky.js](dist/sky.js) | Playback clock, synchronised route and rider, camera and seasonal lighting |
@@ -132,7 +142,7 @@ Roam uses plain JavaScript, HTML and CSS with Leaflet for interactive maps. Pyth
 
 - Melbourne uses locally served street geometry and place files derived from [Geofabrik's Victoria extract](https://download.geofabrik.de/australia-oceania/australia/victoria.html) dated 28 December 2026. The 110,262 mapped records include amenities and transit stops, 7,036 restaurant and takeaway entries and 3,124 café entries. Some records can describe the same business.
 - Wide views mix curated landmarks with a geographically distributed sample of named venues across categories. Ranking uses venue type and available listing information as signals. Live popularity data is unavailable. Zoom in for smaller places. Colour-coded filters group food and drink, attractions, events and other venues. Overview and neighbourhood files draw fewer features at wide zooms. Street zoom uses full detail, with smaller cells in dense areas. The two map views share a bounded in-memory cache of geometry. Melbourne place requests bypass persistent caching. Search depends on the names and addresses recorded in the extract.
-- Global city lookup uses a local GeoNames file. Global street views use [OpenFreeMap](https://openfreemap.org/) vector data and the [OpenMapTiles schema](https://openmaptiles.org/schema/). Roam reads the current tile template at runtime and draws a simplified street map. Zoom in for paths, buildings and street names. The free service has no guaranteed uptime. Standard OpenStreetMap tiles serve as a fallback when vector requests fail. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when hosting. The welcome globe uses a bundled Earth texture.
+- Global city lookup uses a local GeoNames file. Global street views use [OpenFreeMap](https://openfreemap.org/) vector data and the [OpenMapTiles schema](https://openmaptiles.org/schema/). Roam reads the current tile template at runtime and draws a simplified street map. Zoom in for paths, buildings and street names. The free service has no guaranteed uptime. Standard OpenStreetMap tiles serve as a fallback when vector requests fail. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) when hosting. The welcome globe uses bundled day and night Earth textures.
 - Both Explore and Plan decode named points of interest from the global vector tiles. Wide views sample visible areas. Zoom in to see more local records. The app shares recent tiles in memory between the two maps and respects browser HTTP caching. No venue database or paid key is required. If only the fallback street layer is available, new venue pins may be unavailable.
 - Global listings can show a nearby road, category, local name, directions and travel estimates. A nearby road is approximate. Event venues do not imply a confirmed event. The optional photo shelf queries English Wikipedia by city centre and includes only images that load. Open a photo card’s details for its source and licence. Coverage, admission prices and photos vary by city.
 - Listings are snapshots. Check venue hours, event dates and prices before visiting. Travel times, costs and locations are estimates. Route lines show stop order and do not provide turn-by-turn directions.

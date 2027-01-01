@@ -496,13 +496,18 @@ body.welcoming{overflow:hidden}
 #welcome button{font:inherit;font-size:14px;color:inherit;background:transparent}
 .wordmark{display:flex;align-items:center;font-size:34px;font-weight:800;letter-spacing:-2.4px}
 .wordmark span{color:#86ad94}
-.wordmark i{width:29px;height:29px;border:2px solid;border-radius:50%;margin-right:8px;box-shadow:inset 0 0 0 4px #faf9f5,inset 0 0 0 6px #103f35}
-.startGrid{min-height:calc(100dvh - 110px);padding:22px 0 10vh}
+.wordmark i{width:29px;height:29px;border:2px solid;border-radius:50%;margin-right:8px;display:grid;place-items:center}
+.startGrid{min-height:100dvh;margin-top:-110px;padding:8vh 0 7vh}
 .intro{width:44%;position:relative;z-index:2}
-#welcome h1{font:400 min(6.3vw,108px)/1.04 Georgia,"Times New Roman",serif;letter-spacing:-.056em;margin:0 0 42px;color:#103e34}
+#welcome h1{font:400 min(6.3vw,108px)/1.04 Georgia,"Times New Roman",serif;letter-spacing:-.056em;margin:0 0 25px;color:#103e34}
+#welcomeTitle{position:relative}
+#welcomeTitle strong{font:inherit}
+#welcomeTitle i{display:inline-block;vertical-align:baseline;width:0;height:0}
+#welcomeTitle canvas{display:none;position:absolute;pointer-events:none}
+#welcomeTitle.rippling canvas{display:block}
+#welcomeTitle.rippling :is(strong,em){opacity:0}
 #welcome h1 em{display:block;font-size:1.68em;line-height:.96;letter-spacing:-.068em}
 #welcome h1 span{color:#73a68a}
-.flight{width:1.07em;margin-left:.17em;vertical-align:baseline;color:#578b76;overflow:visible}
 #cityForm{display:flex;align-items:center;gap:14px;background:#fff;border-radius:42px;box-shadow:0 8px 24px #214e4210,0 1px 4px #214e420b,0 0 0 1px #154f4015;position:relative;padding:8px 8px 8px 23px;z-index:2;max-width:480px;color:#3c6458}
 #cityForm:focus-within{box-shadow:0 8px 28px #214e4214,0 0 0 1px #14534240}
 #cityForm input{font-size:17px;border:0;outline:none;padding:0;min-width:0;flex:1;box-shadow:none;color:#18382e;background:none}
@@ -510,24 +515,38 @@ body.welcoming{overflow:hidden}
 #cityMatches{position:absolute;top:calc(100% + 9px);left:0;right:0;background:white;box-shadow:0 18px 40px #193d3021;padding:10px;border-radius:20px;max-height:29vh;overflow:auto}
 #welcome #cityMatches button{display:block;width:100%;text-align:left;padding:11px;border-radius:12px}
 #welcome #cityMatches button:is(:hover,:focus-visible){background:#eff5ef}
-#welcome #surprise{margin:16px 0 0 10px;padding:10px;display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:550;color:#426c5e;border-radius:22px}
-#welcome #surprise:hover{background:#e6eee6;color:#124839}
-#suggestion{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#planet{position:relative;border-radius:50%;width:min(49%,72vh);aspect-ratio:1;margin-right:1%;background:#d4e8ea;box-shadow:0 36px 48px -26px #092f405e,0 0 68px #a8d3ca40;will-change:scale}
-#planetImage{width:100%;height:100%;display:block;border-radius:50%}
-#planet:after{content:"";border-radius:50%;inset:0;position:absolute;box-shadow:inset 3px 4px 14px #e9f9ff88,inset -16px -20px 42px #0b192943;pointer-events:none}
-#cityPins .suggested:before{box-shadow:0 0 0 6px #ffffff80,0 0 0 12px #ffffff40}
+#planet{position:relative;border-radius:50%;width:min(56.35%,82.8vh);flex:none;aspect-ratio:1;margin-right:-3%;will-change:scale}
+#planet:before{content:"";position:absolute;pointer-events:none;top:98%;left:9%;width:82%;height:11%;background:radial-gradient(ellipse closest-side,rgba(2,17,26,calc(.27 + .48 * var(--dark))),transparent)}
+#planetImage{position:relative;width:100%;height:100%;display:block;border-radius:50%}
+/* These layers share the sphere's clock. Only the welcome dialog changes. */
+#welcome{--dark:0;--dusk:0;--stars:0;--ink:0%;--glass:0%;isolation:isolate}
+#welcome:before,#welcome:after,.nightSky{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+#welcome:before{background:radial-gradient(ellipse at 72% 76%,#ffcc74 4%,transparent 56%),linear-gradient(160deg,#b5b9d4 0%,#ffb493 65%,#ffe2b0);opacity:var(--dusk)}
+#welcome:after{background:radial-gradient(ellipse at 72% 57%,#183750 0%,#0e2235 41%,#091725 85%);opacity:var(--dark)}
+#welcome .nightSky{z-index:0;opacity:var(--stars);overflow:hidden}
+.nightSky i{position:absolute;border-radius:50%;background:#e7f6ff}
+#welcome h1,#welcome .wordmark{color:color-mix(in srgb,#103e34,#f6f5ee var(--ink))}
+#welcome h1 span,#welcome .wordmark span{color:color-mix(in srgb,#73a68a,#9bdfbd var(--ink))}
+.wordmark i:after{content:"";width:68%;aspect-ratio:1;border:2px solid;border-radius:50%;box-sizing:border-box}
+#cityForm,#cityMatches{
+ background:color-mix(in srgb,white,#193145 var(--glass));
+ color:color-mix(in srgb,#25483e,#f1f7f6 var(--ink));
+}
+#cityForm{outline:1px solid rgb(205 238 255 / calc(.19 * var(--dark)))}
+#cityForm input{color:inherit}
+#cityForm input::placeholder{color:inherit;opacity:.74}
+#welcome #cityForm>button{background:color-mix(in srgb,#145643,#ade5cb var(--glass));color:color-mix(in srgb,white,#0c342c var(--ink))}
+#welcome #cityMatches button:is(:hover,:focus-visible){background:color-mix(in srgb,#eff5ef,#294459 var(--glass))}
+#planetImage{box-shadow:0 0 48px rgb(111 193 255 / calc(.14 * var(--dark)))}
 @media(max-width:800px){
  #welcome header{height:78px}.wordmark{font-size:27px}.wordmark i{width:26px;height:26px}
- .startGrid{flex-direction:column;justify-content:center;gap:3vh;padding:1vh 0 6vh;min-height:calc(100dvh - 78px)}
+ .startGrid{margin-top:0;flex-direction:column;justify-content:center;gap:3vh;padding:1vh 0 6vh;min-height:calc(100dvh - 78px)}
  .intro{width:100%;max-width:470px;text-align:center}
- #welcome h1{font-size:min(11vw,6vh);margin:0 0 24px}
- .flight{position:absolute;width:.74em;bottom:.34em;right:-.86em;margin:0}
+ #welcome h1{font-size:min(11vw,6vh);margin:0 0 18px}
  #welcome h1 em{display:table;margin:auto;position:relative}
- #planet{width:min(85%,40vh);margin:0}
+ #planet{width:min(97.75%,46vh);margin:0}
  #cityForm{padding:6px 6px 6px 17px}
  #welcome #cityForm>button{width:44px;height:44px}
- #welcome #surprise{margin:8px 0 0}
 }
 #map .routeSurface{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
 #map .routeSurface path{stroke-width:4}
@@ -539,7 +558,7 @@ body.welcoming{overflow:hidden}
 #planet{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #planet.spinning,#planet.spinning button{cursor:grabbing}
 #planetImage{pointer-events:none}
-#planet:after{background:radial-gradient(circle at 35% 30%,transparent 41%,#041c372b 80%,#00122866)}
+#planet:has(.software):after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,transparent 85%,#89cfff12 95%,#89cfff68 100%)}
 #cityPins{position:absolute;inset:0;overflow:hidden;border-radius:50%;z-index:2}
 #welcome #cityPins button{position:absolute;top:50%;left:50%;opacity:0;pointer-events:none;padding:4px 8px 6px;display:flex;align-items:center;flex-direction:column;gap:4px;background:none;white-space:nowrap;font-size:clamp(13px,1.15vw,17px);font-weight:650;letter-spacing:.01em;color:white;text-shadow:0 1px 3px #06121f,0 0 5px #051a2a,0 1px 12px #001c33;transition:none;border:0;transform-origin:50% 8px}
 #cityPins button:before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff38,0 2px 5px #17384aaa;transition:box-shadow .22s}
@@ -573,10 +592,6 @@ body.welcoming{overflow:hidden}
 @keyframes roamReveal{from{opacity:0;translate:0 12px}}
 @keyframes earthRise{from{opacity:0;transform:scale(.9) translateY(4%)}}
 @media(prefers-reduced-motion:no-preference){
- #welcome[open] .flight{animation:roamReveal .6s .32s both}
- #welcome[open] #surprise{animation:roamReveal .5s .25s both}
- #welcome #surprise svg{transition:transform .4s ease}
- #welcome #surprise:hover svg{transform:rotate(-12deg)}
  #welcome[open] #planet{animation:earthRise 1.05s var(--ease) both}
  #welcome[open] h1,#welcome[open] #cityForm{animation:roamReveal .7s var(--ease) both}
  #welcome[open] #cityForm{animation-delay:.16s}
