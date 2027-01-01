@@ -126,8 +126,26 @@
    }
  }
  const planet=$("planet"),draw=sphere($("planetImage")),motion=matchMedia("(prefers-reduced-motion: reduce)");
+ const stars=document.createElement("div");
+ stars.className="starlight";stars.setAttribute("aria-hidden","true");
+ stars.style.boxShadow=Array.from({length:310},(_,i)=>Math.random()*100+"vw "+Math.random()*100+"vh "+(i%3)+"px "+(i%9===0?".6":"0")+"px rgba(200,233,255,"+(.23+Math.random()*.6)+")").join(",");
+ screen.prepend(stars);
  const destinations=["Melbourne","Singapore","Tokyo","London","Paris","New York City","Sydney","Cape Town","Dubai","Rio de Janeiro","San Francisco","Vancouver","Honolulu","Auckland","Seoul","Bangkok","Mexico City","Cairo","Rome","Istanbul","Lisbon","Marrakesh","Nairobi","Mumbai","Beijing","Hong Kong","Taipei","Perth","Brisbane","Denpasar","Manila","Kathmandu","Osaka","Reykjavík","Buenos Aires","Lima","Santiago","Cancún","Toronto","Chicago","Los Angeles","Miami","Madrid","Berlin","Stockholm","Athens","Casablanca","Dakar","Accra","Zanzibar","Muscat","Delhi","Ulaanbaatar","Jakarta","Hanoi","Helsinki","Boston","Bogotá","Las Vegas","Suva","Anchorage","Seattle","Oslo","Papeete","Apia","Guam","Sapporo"];
  let lat=-5,lon=120,velocity=0,tiltVelocity=0,drag=null,hover=null,last=0,frame=0,pausedUntil=0;
+ const touches=new Map();
+ let zoom=1,targetZoom=1,pinch=0;
+ function magnify(factor){
+   targetZoom=clamp(targetZoom*factor,.65,2.35);
+   invalidate()
+ }
+ planet.addEventListener("wheel",e=>{
+   e.preventDefault();
+   magnify(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1)*(e.ctrlKey?.009:.0016),-.35,.35)))
+ },{passive:false});
+ function span(){
+   const [a,b]=touches.values();
+   return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
+ }
  let width=0,pins=[],suppressUntil=0;
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  function addPins(){
@@ -153,8 +171,8 @@
      const cos=p.c*Math.cos(p.b-b),z=p.s*s+cos*c;
      const x=p.c*Math.sin(p.b-b)*r,y=(cos*s-p.s*c)*r;
      const edge=clamp((z-.42)/.28,0,1);
-     const limit=width<380?4:7;
-     const visible=edge>0&&Math.hypot(Math.abs(x)+Math.min(55,p.el.textContent.length*4),Math.abs(y+10)+17)<r&&shown.length<limit&&!shown.some(q=>Math.abs(q.x-x)<(width<380?94:116)&&Math.abs(q.y-y)<(width<380?42:53));
+     const limit=width*zoom<380?4:zoom>1.2?11:7;
+     const visible=edge>0&&Math.hypot(Math.abs(x)+Math.min(55,p.el.textContent.length*4),Math.abs(y+10)+17)<r&&shown.length<limit&&!shown.some(q=>Math.abs(q.x-x)*zoom<(width<380?94:116)&&Math.abs(q.y-y)*zoom<(width<380?42:53));
      if(visible)shown.push({x,y});
      const target=visible?edge:0;
      p.opacity+=(target-p.opacity)*(1-Math.exp(-dt*(visible?7:12)));
@@ -162,7 +180,7 @@
      if(!p.opacity&&!p.shown)continue;
      const el=p.el;
      p.shown=p.opacity>0;
-     el.style.transform="translate3d("+x+"px,"+y+"px,0) translate(-50%,-8px) scale("+(0.88+.12*p.opacity)+")";
+     el.style.transform="translate3d("+x+"px,"+y+"px,0) translate(-50%,-8px) scale("+(0.88+.12*p.opacity)/zoom+")";
      el.style.opacity=p.opacity;
      const active=visible&&p.opacity>.48;
      if(el.tabIndex!==(active?0:-1)){
@@ -179,10 +197,15 @@
    const dt=Math.min(.055,Math.max(.001,(now-(last||now-16))/1000));last=now;
    if(!drag&&!motion.matches){
      const idle=now>pausedUntil&&!hover&&!$("cityPins").contains(document.activeElement)?1.7:0;
-     const damping=Math.exp(-dt*4);
-     velocity=idle+(velocity-idle)*damping;tiltVelocity*=damping;
+     const damping=Math.exp(-dt*(Math.abs(velocity)>6?1.12:2.6));
+     velocity=idle+(velocity-idle)*damping;tiltVelocity*=Math.exp(-dt*3);
      if(Math.abs(tiltVelocity)<.5)tiltVelocity=0;
      lon+=velocity*dt;lat=clamp(lat+tiltVelocity*dt,-82,82)
+   }
+   if(zoom!==targetZoom){
+     zoom+= (targetZoom-zoom)*(motion.matches?1:1-Math.exp(-dt*(pinch?32:16)));
+     if(Math.abs(zoom-targetZoom)<.001)zoom=targetZoom;
+     planet.style.scale=zoom
    }
    lon=(lon+540)%360-180;
    draw(deg(lat),deg(lon),!!drag||Math.abs(tiltVelocity)>0);
@@ -190,30 +213,46 @@
    if(!motion.matches)invalidate()
  }
  planet.onpointerdown=e=>{
-   if(drag||e.button!==0)return;
+   if(e.button!==0||touches.size>=2)return;
+   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(touches.size===2){
+     planet.setPointerCapture(e.pointerId);
+     pinch=span();drag.moved=true;velocity=tiltVelocity=0;return
+   }
    hover=null;velocity=tiltVelocity=0;
    drag={x:e.clientX,y:e.clientY,id:e.pointerId,at:e.timeStamp,moved:false};
    e.target.setPointerCapture(e.pointerId);planet.classList.add("spinning")
  };
  planet.onpointermove=e=>{
+   if(!touches.has(e.pointerId))return;
+   touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pinch){const dist=span();magnify(dist/pinch);pinch=dist;return}
    if(drag?.id!==e.pointerId)return;
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
    if(!drag.moved&&Math.hypot(dx,dy)<4)return;
    if(!drag.moved)planet.focus({preventScroll:true});
    drag.moved=true;
-   const gain=126/width,t=Math.max(8,e.timeStamp-drag.at)/1000;
+   const gain=130/(width*zoom),t=Math.max(8,e.timeStamp-drag.at)/1000;
    lon-=dx*gain;lat=clamp(lat+dy*gain,-82,82);
-   velocity=clamp(velocity*.45-dx*gain*.55/t,-230,230);
+   velocity=clamp(velocity*.45-dx*gain*.55/t,-350,350);
    tiltVelocity=clamp(tiltVelocity*.45+dy*gain*.55/t,-110,110);
    Object.assign(drag,{x:e.clientX,y:e.clientY,at:e.timeStamp});invalidate()
  };
  planet.onlostpointercapture=planet.onpointercancel=planet.onpointerup=e=>{
-   if(e.pointerId!==drag?.id)return;
+   if(!touches.delete(e.pointerId))return;
+   if(pinch){
+     pinch=0;suppressUntil=performance.now()+350;
+     const [[id,pt]]=touches;
+     drag={...pt,id,moved:true,at:e.timeStamp};return
+   }
    if(drag.moved)suppressUntil=performance.now()+250;
    if(e.timeStamp-drag.at>95||motion.matches)velocity=tiltVelocity=0;
    drag=null;planet.classList.remove("spinning");pausedUntil=performance.now()+700;invalidate()
  };
  planet.onkeydown=e=>{
+   if(["+","=","-","0"].includes(e.key)){
+     e.preventDefault();magnify(e.key==="0"?1/targetZoom:e.key==="-"?.8:1.25);return
+   }
    const move={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];
    if(!move)return;
    e.preventDefault();lon+=move[0];lat=clamp(lat+move[1],-82,82);pausedUntil=performance.now()+1700;invalidate()
@@ -257,7 +296,7 @@
  function welcome(){
    stopPlay();input.value="";clear();
    document.body.classList.add("welcoming");screen.showModal();
-   width=planet.clientWidth;last=0;hover=null;drag=null;invalidate()
+   touches.clear();pinch=0;zoom=targetZoom=1;planet.style.scale=1;velocity=tiltVelocity=0;planet.classList.remove("spinning");width=planet.clientWidth;last=0;hover=null;drag=null;invalidate()
  }
  screen.oncancel=e=>{e.preventDefault();screen.close();document.body.classList.remove("welcoming");setView("board")};
  screen.onclose=()=>{cancelAnimationFrame(frame);frame=0};

@@ -82,10 +82,10 @@ function createDateStrip(host,{preview=false,choose}){
      const start=Math.max(0,Math.min(ds.length-cells.length,first+dir));
      if(start===first)return;
      first=start;
-     paint(first+g.slot,dir);
-     g.timer=setTimeout(shift,420)
+     paint(first+g.slot);
+     g.timer=setTimeout(shift,92)
    }
-   g.timer=setTimeout(shift,590)
+   g.timer=setTimeout(shift,135)
  }
  function track(e){
    const g=gesture;
@@ -132,7 +132,7 @@ function createDateStrip(host,{preview=false,choose}){
  };
  host.onwheel=e=>{
    e.preventDefault();
-   if(!gesture&&Date.now()-lastWheel>240){
+   if(!gesture&&Date.now()-lastWheel>105){
      lastWheel=Date.now();navigate(selected+Math.sign(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY))
    }
  };

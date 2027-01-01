@@ -2,7 +2,7 @@
 
 **Turn a map full of saved places into a day that fits.**
 
-![Roam welcome screen with a searchable globe centred on Asia and Australia](docs/roam-welcome.jpg)
+![Welcome to Roam with an interactive Earth against a starry sky](docs/roam-welcome.jpg)
 
 [See Roam in action](#roam-in-action) · [Try the demo](#a-60-second-demo) · [Run locally](#run-locally) · [How it works](#how-it-works) · [Data and coverage](#map-coverage-and-limitations)
 
@@ -53,14 +53,16 @@ Press **Play day** to follow each leg, or drag the clock to see the map change a
 
 ## What works today
 
-**Start anywhere.** Drag the rotating globe, select a city label or type its name. Use the arrow keys when the globe has focus. The globe stays still when reduced motion is enabled. Select the Roam logo or **Change trip** in the trip menu to return to the globe.
+**Start anywhere.** Swipe the globe and let it coast, then select a city label or type a destination. Pinch or scroll to zoom. With the globe focused, use the arrow keys to rotate, + and − to zoom and 0 to reset the zoom. Reduced motion disables automatic rotation and momentum. Select the Roam logo or **Change trip** in the trip menu to return to the globe.
 
 **Explore a city.** Try Singapore, Hong Kong, Tokyo or London. Pan the street map to see nearby venues. Zoom in for cafés, shops and smaller sights. Select a pin to check the place, save it or add it to a day. The globe appears only on the welcome screen.
 
 ## Plan a day
 
+Drag the selected date in Plan or Preview. Hold near either end to scroll quickly through offscreen dates. Release on the day you want.
+
 1. **Set your trip.** Open the destination pill to change cities, travel dates or the starting point. Accommodation is optional. The trip menu also holds stays, notes, custom places and JSON export.
-2. **Explore.** Expand the search bar to browse nearby places as a list or gallery. Large discovery pins include a place name. Tiny coloured dots hint at nearby places without covering the map. Select a dot to zoom in, then open the place for details. Open Filters for categories, transport, distance and price. More options includes travel time and budgets. Try searching for Swanston in central Melbourne at street zoom.
+2. **Explore.** Expand the search bar to browse nearby places as a list or gallery. Large discovery pins include a place name. Hover over a coloured dot to reveal its category icon and name. The glass search bar keeps the map visible underneath. Select a dot to zoom in, then open the place for details. Open Filters for categories, transport, distance and price. More options includes travel time and budgets. Try searching for Swanston in central Melbourne at street zoom.
 3. **Collect ideas.** Save with the heart, drag from Saved onto a day, or add directly from a place panel. The looping For you strip uses photographed suggestions. Places without pictures remain available in discovery.
 4. **Plan.** Swipe or scroll the date strip. Select **Start** to change your departure time or stay. Use **+** before **End** to add a stop. Open a numbered row to see its address and estimated travel, type start and end times or add notes. On the expanded map, select a name in the floating list to jump to that stop. Drag the dotted handles or focus one and use the up and down arrows. Moving stops recalculates estimated travel and unpinned times. Explicit start times stay fixed and conflicts are flagged.
 5. **Preview.** Play one day at a time. The route uses the previous night's stay and that evening's accommodation when available. Select the **End** row in Plan to choose a different finish such as the last activity or Melbourne Airport. Click a visit time to edit it. Reordering in Preview also updates Plan.

@@ -76,6 +76,9 @@ const Pins=(()=>{
    let entry={p,m,button,face,caption,host:m.getElement(),stage:"hidden",peers:[]};
    // Let Leaflet start a pan anywhere, even over a crowded marker.
    // A completed drag must not open the place under the pointer.
+   button.addEventListener("pointerenter",()=>{
+     if(entry.stage==="dot")button.dataset.flip=button.getBoundingClientRect().right+205>innerWidth?"yes":"no"
+   });
    let down;
    button.addEventListener("pointerdown",ev=>{down=[ev.clientX,ev.clientY]});
    button.addEventListener("click",ev=>{

@@ -548,3 +548,45 @@ body.welcoming{overflow:hidden}
 .emptyBelt #strip{display:none}
 #studio #strip article div img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .venueContext{font-size:14px;color:#536960;margin:6px 0 12px}
+
+/* Welcome */
+#welcome{background:radial-gradient(ellipse at 73% 49%,#174961 0%,#0b2334 35%,#06131e 68%,#050f18);color:#f3faf9;overflow-x:hidden}
+.starlight{position:absolute;left:0;top:0;width:1.3px;height:1.3px;border-radius:50%;pointer-events:none}
+#welcome .wordmark i{box-shadow:inset 0 0 0 4px #091923,inset 0 0 0 6px #e5fff6}
+#welcome .wordmark span,#welcome h1 span{color:#88e4c5}
+#welcome h1{color:#f6faf9;font-size:min(6.6vw,108px);line-height:1;letter-spacing:-.055em;margin:0 0 40px}
+#welcome h1 em{display:block;font-size:1.68em;line-height:.96;letter-spacing:-.065em}
+#welcome #cityForm{color:#17392e;background:#f4fbf9f5;box-shadow:0 14px 45px #00122550;max-width:470px}
+#welcome #cityForm:focus-within{outline:2px solid #a6ffde60;outline-offset:4px}
+#welcome #planet{box-shadow:0 0 5px #b2ecff,0 0 32px #3fbcff60,0 0 115px #2186bd46;will-change:scale}
+#planet:after{box-shadow:inset 2px 3px 14px #d7f4ffab,inset -21px -25px 46px #000b27a6}
+#planet:before{inset:-9%;border-color:#beefff24;transform:rotate(-27deg) scaleY(.76) scaleX(1.24)}
+@media(max-width:800px){
+ #welcome h1{font-size:min(10vw,6vh);margin:0 0 22px}
+ #welcome .intro{text-align:center}
+ #cityForm{margin:auto}
+ #welcome .startGrid{gap:5vh;padding:1vh 0 5vh}
+}
+#map .leaflet-control-scale{margin-right:84px;margin-bottom:8px}
+#map .leaflet-control-scale-line{color:#26433c;background:#ffffffb5;border-color:#48645c}
+#explore .discovery.compact{background:rgba(251,255,253,.61);backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%);border:1px solid #ffffffbc}
+#map .geo-anchor:has(.geo-pin:is(:hover,:focus-visible)){z-index:99999!important}
+#map .geo-pin[data-stage=dot]:is(:hover,:focus-visible){clip-path:none;opacity:1}
+#map .geo-pin[data-stage=dot]:is(:hover,:focus-visible) .geo-face{transform:scale(1);color:white;border:2px solid white;box-shadow:0 3px 12px #1235}
+#map .geo-pin[data-stage=dot]:is(:hover,:focus-visible) .geo-face>*{display:block!important}
+#map .geo-pin[data-stage=dot]:is(:hover,:focus-visible) .geo-caption{opacity:1;max-width:min(245px,43vw);white-space:normal}
+#map .geo-pin[data-stage=dot][data-flip=yes] .geo-caption{left:auto;right:41px}
+#map .geo-pin[data-stage=dot][data-flip=no] .geo-caption{right:auto;left:41px}
+.tripStrip.isDragging::before{transition-duration:75ms}
+.tripStrip.isDragging .dateText strong{transition-duration:80ms}
+@keyframes roamReveal{from{opacity:0;translate:0 12px}}
+@keyframes earthRise{from{opacity:0;transform:scale(.9) translateY(4%)}}
+@media(prefers-reduced-motion:no-preference){
+ #welcome[open] #planet{animation:earthRise 1.05s var(--ease) both}
+ #welcome[open] h1,#welcome[open] #cityForm{animation:roamReveal .7s var(--ease) both}
+ #welcome[open] #cityForm{animation-delay:.16s}
+ #cityMatches:not([hidden]),#agenda details[open] .visitForm,#filterPanel:not([hidden]),#previewTimeline,#savedBody,#board:not([hidden]),.popupDay,#modal .modal-actions,#rows>div{animation:roamReveal .24s var(--ease) both}
+ #welcome #cityForm>button svg,.nav,.map-control,.primary,.activity-card{transition:translate .2s,background-color .2s,scale .2s}
+ #welcome #cityForm>button:hover svg{translate:3px 0}
+ .nav:active,.map-control:active,.primary:active,.activity-card:active{scale:.96}
+}
