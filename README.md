@@ -1,5 +1,7 @@
 # Roam
 
+**v0.1.0 Beta** · [Preview, release and rollback guide](docs/beta.md)
+
 **Turn a map full of saved places into a day that fits.**
 
 [![Welcome to Roam with a sunlit globe, city search and labels over Asia and Australia](docs/roam-welcome.jpg)](docs/roam-discover.mp4)

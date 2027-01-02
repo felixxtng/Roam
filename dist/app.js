@@ -1,7 +1,15 @@
 "use strict";
 const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const defaults={dest:MEL,start:"2027-08-09",end:"2027-08-25",stays:[MONASH],saved:[],items:[],notes:"",custom:[],origin:"monash",dayBudget:0,tripBudget:0};
-let state;try{state={...defaults,...JSON.parse(localStorage.getItem("roam-v2")||"{}")}}catch{state=structuredClone(defaults)}
+let state;
+try{state=Drafts.load("roam-v2",defaults)||structuredClone(defaults)}
+catch(error){
+ state=structuredClone(defaults);
+ const warning=document.createElement("p");
+ warning.setAttribute("role","alert");
+ warning.textContent=error.message+" Changes on this device may not save.";
+ $("cityForm").after(warning)
+}
 // Update only unchanged catalogue positions in existing drafts. Custom locations stay intact.
 const previousCoords={"buller": [-37.145, 146.45], "penguin": [-38.508, 145.149], "puffing": [-37.909, 145.354], "steps": [-37.89, 145.311], "brighton": [-37.9197, 144.9862], "lake": [-37.495, 145.874], "ngv": [-37.8225, 144.9687], "market": [-37.8076, 144.9568], "federation": [-37.8179, 144.9691], "garden": [-37.8302, 144.9796], "museum": [-37.8032, 144.9717], "healesville": [-37.682, 145.531]};
 for(const item of [...state.saved,...state.items]){
@@ -14,7 +22,7 @@ for(const item of [...state.saved,...state.items]){
 let initialFlight,interacted=false,detailPlace;
 let fallback=false,leaf=null,leafRoute=null;
 let currentView="explore",cat="All",mode="any",remote=[],remoteLoading=false,selectedId=null,map,mapLoaded=false,playTimer=null,searchTimer,searchSeq=0,selectedDay=null;
-const save=()=>{window.trackDraft?.();localStorage.setItem("roam-v2",JSON.stringify(state));$("cartCount").textContent=state.saved.length};
+const save=()=>{window.trackDraft?.();if(!Drafts.write("roam-v2",state))toast("Changes not saved. Export your trip before leaving.");$("cartCount").textContent=state.saved.length};
 const toast=s=>{$("toast").textContent=s;$("toast").hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").hidden=true,2200)};
 const money=(n,c=state.dest.currency)=>n==null?"Price unknown":Number(n)===0?"Free":(c==="AUD"?"A$":c?c+" ":"")+Number(n).toLocaleString("en",{maximumFractionDigits:2});
 const isMel=()=>Streets.inMel(state.dest.lon,state.dest.lat);

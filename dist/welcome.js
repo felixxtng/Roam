@@ -12,10 +12,10 @@
    const change=key(dest)!==key(state.dest);
    if(change){
      try{
-       localStorage.setItem(key(state.dest),JSON.stringify(state));
-       const old=JSON.parse(localStorage.getItem(key(dest)));
+       if(!Drafts.write(key(state.dest),state))throw new Error("Unable to save your current trip. Check browser storage.");
+       const old=Drafts.load(key(dest),defaults);
        state=old||{...structuredClone(defaults),dest,origin:"destination",stays:dest===MEL?[structuredClone(MONASH)]:[],items:[],saved:[],custom:[]};
-     }catch{matches.hidden=false;matches.textContent="Allow local storage to switch trips.";return}
+     }catch(error){matches.hidden=false;matches.textContent=error.message;return}
      focusDate=selectedDay=state.start;group="All";savedOnly=false;wide=false;chosen=null;selectedId=null;openVisits.clear();
      oldBoard();
    }
@@ -36,6 +36,10 @@
  night.onerror=()=>invalidate();
  day.onload=night.onload=()=>invalidate();
  day.src="vendor/earth.jpg";night.src="vendor/earth-night.jpg";
+ // Share the twilight width, colour and strength between both renderers.
+ // Moving the centre past each limb keeps the endpoints fully day or night.
+ const twilightWidth=.21, gold=[255,190,87],goldStrength=.58;
+ const goldPixel=(255<<24)|(gold[2]<<16)|(gold[1]<<8)|gold[0];
  function sphere(canvas){
    let gl;
    try{
@@ -67,12 +71,14 @@
            vec3 night=texture2D(lights,point,-.55).rgb;
            float axis=dot(uv,vec2(.878,-.475));
            float horizon=.5+atan(axis,max(.00001,z))/3.14159265;
-           float light=smoothstep(-.12,.12,horizon-(phase*1.24-.12));
+           const float width=${twilightWidth};
+           float light=1.-smoothstep(horizon,horizon+2.*width,phase*(1.+2.*width));
            float rim=pow(1.-z,4.);
            vec3 afterDark=vec3(.012,.045,.09)+night*vec3(1.75,1.48,1.12)+day*.068;
            vec3 col=mix(afterDark,day*(.86+.17*z),light);
            float glow=4.*light*(1.-light);
-           col=mix(col,vec3(1.,.56,.25),glow*(.28+.24*glow));
+           const vec3 gold=vec3(${gold.map(c=>c.toFixed(1)).join(",")})/255.;
+           col=mix(col,gold,glow*${goldStrength});
            col=mix(col,vec3(.53,.80,1.),rim*.45);
            gl_FragColor=vec4(col,1.);
          }
@@ -181,10 +187,11 @@
      const changing=phase>0&&phase<1;
      if(changing){
        for(let i=0;i<=1024;i++){
-         const f=ramp(-.12,.12,i/1024-(phase*1.24-.12));
+         const horizon=i/1024;
+         const f=1-ramp(horizon,horizon+2*twilightWidth,phase*(1+2*twilightWidth));
          sunMap[i]=Math.round(f*256);
          const glow=4*f*(1-f);
-         warmth[i]=Math.round(256*glow*(.28+.24*glow))
+         warmth[i]=Math.round(256*glow*goldStrength)
        }
      }
      for(let i=0;i<buffer.length;i++){
@@ -193,7 +200,7 @@
        // Each night texel covers two rows and two columns of the day map.
        const fraction=ht+((a&1)<<7);
        const dim=f<256?sample(lights,((a>>13)<<11)|((a>>1)&2047),half+(fraction>>8),fraction&255,2047):0;
-       buffer[i]=f===256?lit:f===0?dim:mix(mix(dim,lit,f),0xff408fff,warmth[angle])
+       buffer[i]=f===256?lit:f===0?dim:mix(mix(dim,lit,f),goldPixel,warmth[angle])
      }
      ctx.putImageData(output,0,0)
    }
@@ -236,11 +243,17 @@
  const ramp=(a,b,t)=>smooth(clamp((t-a)/(b-a),0,1));
  function atmosphere(t){
    const style=screen.style;
-   style.setProperty("--dusk",4*t*(1-t));
-   style.setProperty("--dark",ramp(.33,.96,t));
+   // Hold the golden sky under the deepening blue right through nightfall.
+   // This keeps white from leaking back in as the gold fades.
+   style.setProperty("--dusk",ramp(0,.46,t));
+   style.setProperty("--blue-hour",ramp(.32,.78,t));
+   style.setProperty("--dark",ramp(.49,1,t));
    style.setProperty("--stars",ramp(.62,1,t));
-   style.setProperty("--ink",ramp(.594,.664,t)*100+"%");
-   style.setProperty("--glass",ramp(.41,.89,t)*100+"%")
+   // Give the lettering a soft edge while the sky passes through midtones.
+   const ink=ramp(.53,.69,t);
+   style.setProperty("--ink",ink*100+"%");
+   style.setProperty("--contrast",4*ink*(1-ink));
+   style.setProperty("--glass",ramp(.25,.91,t)*100+"%")
  }
  function daylight(now,dt){
    // Remember the flick that carried us across the seam, even as it slows.
@@ -281,7 +294,9 @@
    star.style.cssText="left:"+(i*61.8034%100)+"%;top:"+(i*i*13.213%99)+"%;width:"+size+"px;height:"+size+"px;opacity:"+(0.28+(i%5)*.10);
    stars.append(star)
  }
- screen.prepend(stars);
+ const blueHour=document.createElement("div");
+ blueHour.className="blueHour";blueHour.setAttribute("aria-hidden","true");
+ screen.prepend(blueHour,stars);
  function addPins(){
    const selected=new Set(destinations);
    const byName=new Map();

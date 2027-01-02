@@ -1441,13 +1441,24 @@ body.welcoming{overflow:hidden}
 #planet:before{content:"";position:absolute;pointer-events:none;top:98%;left:9%;width:82%;height:11%;background:radial-gradient(ellipse closest-side,rgba(2,17,26,calc(.27 + .48 * var(--dark))),transparent)}
 #planetImage{position:relative;width:100%;height:100%;display:block;border-radius:50%}
 /* These layers share the sphere's clock. Only the welcome dialog changes. */
-#welcome{--dark:0;--dusk:0;--stars:0;--ink:0%;--glass:0%;isolation:isolate}
-#welcome:before,#welcome:after,.nightSky{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
-#welcome:before{background:radial-gradient(ellipse at 72% 76%,#ffcc74 4%,transparent 56%),linear-gradient(160deg,#b5b9d4 0%,#ffb493 65%,#ffe2b0);opacity:var(--dusk)}
+#welcome{--dark:0;--dusk:0;--blue-hour:0;--contrast:0;--stars:0;--ink:0%;--glass:0%;isolation:isolate}
+#welcome:before,#welcome:after,.blueHour,.nightSky{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+#welcome:before{
+ background:radial-gradient(ellipse 72% 82% at 70% 78%,#ffda79 0%,#ffdf925c 56%,transparent 100%),
+            linear-gradient(164deg,#a9bad3 0%,#d5d3cb 27%,#f8e5b8 52%,#ffda87 78%,#fff0c9 100%);
+ opacity:var(--dusk)
+}
+#welcome .blueHour{
+ background:linear-gradient(168deg,#344468 0%,#636888 33%,#a28a90 64%,#efc479 100%);
+ opacity:var(--blue-hour)
+}
 #welcome:after{background:radial-gradient(ellipse at 72% 57%,#183750 0%,#0e2235 41%,#091725 85%);opacity:var(--dark)}
 #welcome .nightSky{z-index:0;opacity:var(--stars);overflow:hidden}
 .nightSky i{position:absolute;border-radius:50%;background:#e7f6ff}
-#welcome h1,#welcome .wordmark{color:color-mix(in srgb,#103e34,#f6f5ee var(--ink))}
+#welcome h1,#welcome .wordmark{
+ color:color-mix(in srgb,#103e34,#f6f5ee var(--ink));
+ text-shadow:0 1px 4px rgb(9 26 41 / calc(.62 * var(--contrast))),0 2px 20px rgb(9 26 41 / calc(.35 * var(--contrast)))
+}
 #welcome h1 span,#welcome .wordmark span{color:color-mix(in srgb,#73a68a,#9bdfbd var(--ink))}
 .wordmark i:after{content:"";width:68%;aspect-ratio:1;border:2px solid;border-radius:50%;box-sizing:border-box}
 #cityForm,#cityMatches{
@@ -1455,8 +1466,11 @@ body.welcoming{overflow:hidden}
  color:color-mix(in srgb,#25483e,#f1f7f6 var(--ink));
 }
 #cityForm{outline:1px solid rgb(205 238 255 / calc(.19 * var(--dark)))}
-#cityForm input{color:inherit}
-#cityForm input::placeholder{color:inherit;opacity:.74}
+#cityForm input,#cityMatches button{
+ color:inherit;text-shadow:0 1px 2px rgb(4 20 32 / calc(.85 * var(--contrast)))
+}
+#cityForm input{caret-color:currentColor}
+#cityForm input::placeholder{color:inherit;opacity:calc(.74 + .26 * var(--contrast))}
 #welcome #cityForm>button{background:color-mix(in srgb,#145643,#ade5cb var(--glass));color:color-mix(in srgb,white,#0c342c var(--ink))}
 #welcome #cityMatches button:is(:hover,:focus-visible){background:color-mix(in srgb,#eff5ef,#294459 var(--glass))}
 #planetImage{box-shadow:0 0 48px rgb(111 193 255 / calc(.14 * var(--dark)))}
@@ -2843,10 +2857,46 @@ const Streets=(()=>{
 })();
 
 </script><script>
+// Keep the original keys so existing browsers can use their saved trips.
+const Drafts=(()=>{
+ const schema=1,blocked=new Set();
+ function load(key,defaults){
+   try{
+     const raw=localStorage.getItem(key);
+     if(raw===null)return null;
+     const draft=JSON.parse(raw);
+     if(!draft?.dest||![undefined,0,schema].includes(draft.schemaVersion)||
+       ["items","saved","custom","stays"].some(k=>k in draft&&!Array.isArray(draft[k])))
+       throw new Error("Unsupported trip format");
+     return {...structuredClone(defaults),...draft,schemaVersion:schema}
+   }catch{
+     blocked.add(key);
+     throw new Error("Can't open this draft. Its saved copy has been left untouched.")
+   }
+ }
+ function write(key,draft){
+   if(blocked.has(key))return false;
+   try{
+     localStorage.setItem(key,JSON.stringify({...draft,schemaVersion:schema}));
+     return true
+   }catch{return false}
+ }
+ return {load,write}
+})();
+
+</script><script>
 "use strict";
 const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])), uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const defaults={dest:MEL,start:"2027-08-09",end:"2027-08-25",stays:[MONASH],saved:[],items:[],notes:"",custom:[],origin:"monash",dayBudget:0,tripBudget:0};
-let state;try{state={...defaults,...JSON.parse(localStorage.getItem("roam-v2")||"{}")}}catch{state=structuredClone(defaults)}
+let state;
+try{state=Drafts.load("roam-v2",defaults)||structuredClone(defaults)}
+catch(error){
+ state=structuredClone(defaults);
+ const warning=document.createElement("p");
+ warning.setAttribute("role","alert");
+ warning.textContent=error.message+" Changes on this device may not save.";
+ $("cityForm").after(warning)
+}
 // Update only unchanged catalogue positions in existing drafts. Custom locations stay intact.
 const previousCoords={"buller": [-37.145, 146.45], "penguin": [-38.508, 145.149], "puffing": [-37.909, 145.354], "steps": [-37.89, 145.311], "brighton": [-37.9197, 144.9862], "lake": [-37.495, 145.874], "ngv": [-37.8225, 144.9687], "market": [-37.8076, 144.9568], "federation": [-37.8179, 144.9691], "garden": [-37.8302, 144.9796], "museum": [-37.8032, 144.9717], "healesville": [-37.682, 145.531]};
 for(const item of [...state.saved,...state.items]){
@@ -2859,7 +2909,7 @@ for(const item of [...state.saved,...state.items]){
 let initialFlight,interacted=false,detailPlace;
 let fallback=false,leaf=null,leafRoute=null;
 let currentView="explore",cat="All",mode="any",remote=[],remoteLoading=false,selectedId=null,map,mapLoaded=false,playTimer=null,searchTimer,searchSeq=0,selectedDay=null;
-const save=()=>{window.trackDraft?.();localStorage.setItem("roam-v2",JSON.stringify(state));$("cartCount").textContent=state.saved.length};
+const save=()=>{window.trackDraft?.();if(!Drafts.write("roam-v2",state))toast("Changes not saved. Export your trip before leaving.");$("cartCount").textContent=state.saved.length};
 const toast=s=>{$("toast").textContent=s;$("toast").hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").hidden=true,2200)};
 const money=(n,c=state.dest.currency)=>n==null?"Price unknown":Number(n)===0?"Free":(c==="AUD"?"A$":c?c+" ":"")+Number(n).toLocaleString("en",{maximumFractionDigits:2});
 const isMel=()=>Streets.inMel(state.dest.lon,state.dest.lat);
@@ -4165,6 +4215,10 @@ trip.append(one(".discovery-head"));
 const extras=document.createElement("div");
 extras.className="tripExtras";
 trip.append(extras);
+const releaseLabel=document.createElement("small");
+releaseLabel.textContent="Roam v0.1.0 Beta";
+releaseLabel.style.cssText="display:block;margin:0 20px 12px;opacity:.72";
+trip.append(releaseLabel);
 extras.append($("addStay").parentElement,$("stays"),$("tripNotes"),$("customPlace"),$("exportTrip"));
 $("originButton").innerHTML=icon("M3 11l9-8 9 8v10h-6v-7H9v7H3z");
 $("tripNotes").placeholder="Trip notes…";
@@ -4495,10 +4549,10 @@ window.foldFields=()=>{
    const change=key(dest)!==key(state.dest);
    if(change){
      try{
-       localStorage.setItem(key(state.dest),JSON.stringify(state));
-       const old=JSON.parse(localStorage.getItem(key(dest)));
+       if(!Drafts.write(key(state.dest),state))throw new Error("Unable to save your current trip. Check browser storage.");
+       const old=Drafts.load(key(dest),defaults);
        state=old||{...structuredClone(defaults),dest,origin:"destination",stays:dest===MEL?[structuredClone(MONASH)]:[],items:[],saved:[],custom:[]};
-     }catch{matches.hidden=false;matches.textContent="Allow local storage to switch trips.";return}
+     }catch(error){matches.hidden=false;matches.textContent=error.message;return}
      focusDate=selectedDay=state.start;group="All";savedOnly=false;wide=false;chosen=null;selectedId=null;openVisits.clear();
      oldBoard();
    }
@@ -4519,6 +4573,10 @@ window.foldFields=()=>{
  night.onerror=()=>invalidate();
  day.onload=night.onload=()=>invalidate();
  day.src="vendor/earth.jpg";night.src="vendor/earth-night.jpg";
+ // Share the twilight width, colour and strength between both renderers.
+ // Moving the centre past each limb keeps the endpoints fully day or night.
+ const twilightWidth=.21, gold=[255,190,87],goldStrength=.58;
+ const goldPixel=(255<<24)|(gold[2]<<16)|(gold[1]<<8)|gold[0];
  function sphere(canvas){
    let gl;
    try{
@@ -4550,12 +4608,14 @@ window.foldFields=()=>{
            vec3 night=texture2D(lights,point,-.55).rgb;
            float axis=dot(uv,vec2(.878,-.475));
            float horizon=.5+atan(axis,max(.00001,z))/3.14159265;
-           float light=smoothstep(-.12,.12,horizon-(phase*1.24-.12));
+           const float width=${twilightWidth};
+           float light=1.-smoothstep(horizon,horizon+2.*width,phase*(1.+2.*width));
            float rim=pow(1.-z,4.);
            vec3 afterDark=vec3(.012,.045,.09)+night*vec3(1.75,1.48,1.12)+day*.068;
            vec3 col=mix(afterDark,day*(.86+.17*z),light);
            float glow=4.*light*(1.-light);
-           col=mix(col,vec3(1.,.56,.25),glow*(.28+.24*glow));
+           const vec3 gold=vec3(${gold.map(c=>c.toFixed(1)).join(",")})/255.;
+           col=mix(col,gold,glow*${goldStrength});
            col=mix(col,vec3(.53,.80,1.),rim*.45);
            gl_FragColor=vec4(col,1.);
          }
@@ -4664,10 +4724,11 @@ window.foldFields=()=>{
      const changing=phase>0&&phase<1;
      if(changing){
        for(let i=0;i<=1024;i++){
-         const f=ramp(-.12,.12,i/1024-(phase*1.24-.12));
+         const horizon=i/1024;
+         const f=1-ramp(horizon,horizon+2*twilightWidth,phase*(1+2*twilightWidth));
          sunMap[i]=Math.round(f*256);
          const glow=4*f*(1-f);
-         warmth[i]=Math.round(256*glow*(.28+.24*glow))
+         warmth[i]=Math.round(256*glow*goldStrength)
        }
      }
      for(let i=0;i<buffer.length;i++){
@@ -4676,7 +4737,7 @@ window.foldFields=()=>{
        // Each night texel covers two rows and two columns of the day map.
        const fraction=ht+((a&1)<<7);
        const dim=f<256?sample(lights,((a>>13)<<11)|((a>>1)&2047),half+(fraction>>8),fraction&255,2047):0;
-       buffer[i]=f===256?lit:f===0?dim:mix(mix(dim,lit,f),0xff408fff,warmth[angle])
+       buffer[i]=f===256?lit:f===0?dim:mix(mix(dim,lit,f),goldPixel,warmth[angle])
      }
      ctx.putImageData(output,0,0)
    }
@@ -4719,11 +4780,17 @@ window.foldFields=()=>{
  const ramp=(a,b,t)=>smooth(clamp((t-a)/(b-a),0,1));
  function atmosphere(t){
    const style=screen.style;
-   style.setProperty("--dusk",4*t*(1-t));
-   style.setProperty("--dark",ramp(.33,.96,t));
+   // Hold the golden sky under the deepening blue right through nightfall.
+   // This keeps white from leaking back in as the gold fades.
+   style.setProperty("--dusk",ramp(0,.46,t));
+   style.setProperty("--blue-hour",ramp(.32,.78,t));
+   style.setProperty("--dark",ramp(.49,1,t));
    style.setProperty("--stars",ramp(.62,1,t));
-   style.setProperty("--ink",ramp(.594,.664,t)*100+"%");
-   style.setProperty("--glass",ramp(.41,.89,t)*100+"%")
+   // Give the lettering a soft edge while the sky passes through midtones.
+   const ink=ramp(.53,.69,t);
+   style.setProperty("--ink",ink*100+"%");
+   style.setProperty("--contrast",4*ink*(1-ink));
+   style.setProperty("--glass",ramp(.25,.91,t)*100+"%")
  }
  function daylight(now,dt){
    // Remember the flick that carried us across the seam, even as it slows.
@@ -4764,7 +4831,9 @@ window.foldFields=()=>{
    star.style.cssText="left:"+(i*61.8034%100)+"%;top:"+(i*i*13.213%99)+"%;width:"+size+"px;height:"+size+"px;opacity:"+(0.28+(i%5)*.10);
    stars.append(star)
  }
- screen.prepend(stars);
+ const blueHour=document.createElement("div");
+ blueHour.className="blueHour";blueHour.setAttribute("aria-hidden","true");
+ screen.prepend(blueHour,stars);
  function addPins(){
    const selected=new Set(destinations);
    const byName=new Map();
